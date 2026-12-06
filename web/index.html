@@ -351,8 +351,8 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
       <div class="vtog" role="group" aria-label="Lens"><button id="lSN" aria-pressed="true" data-tip="Topology-correlated root cause">SenseNet</button><button id="lToday" aria-pressed="false" data-tip="Per-ONT 3 dB threshold alarms only">Today's NMS</button></div>
       <select id="concept" class="cpt" aria-label="Explain a concept"><option value="">Explain a concept…</option><option value="topo">Splitter correlation (where)</option><option value="silent">Silence is data (cut / LOS)</option><option value="below">Below the 3 dB alarm (bend)</option><option value="common">Temperature is common to all</option><option value="type">ML names the fault type</option><option value="cost">No new hardware</option></select>
       <button id="fsbtn" class="chip fsb" type="button" data-tip="View the whole area">⛶ Full screen</button></div>
-      <div class="stagewrap"><div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden><div class="ctl3"><label><input type="checkbox" id="ltel" checked> Telemetry</label><label><input type="checkbox" id="lpil" checked> Rx pillars</label><label><input type="checkbox" id="llab" checked> Labels</label><button id="v3reset" class="chip">Reset view</button><button id="v3cmp" class="chip" data-tip="Frame both PON ports side by side">Compare ports</button></div>
-        <div class="ptag" id="ptagA"></div><div class="ptag" id="ptagB"></div><div class="lab3" id="lab3"></div><div class="tip3" id="tip3"></div>
+      <div class="stagewrap"><div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden><div class="ctl3"><label><input type="checkbox" id="ltel" checked> Telemetry</label><label><input type="checkbox" id="lpil" checked> Rx pillars</label><label><input type="checkbox" id="llab" checked> Labels</label><button id="v3reset" class="chip">Reset view</button></div>
+        <div class="ptag" id="ptagA"></div><div class="lab3" id="lab3"></div><div class="tip3" id="tip3"></div>
         <div class="key3"><span><i style="background:#e8641c"></i>fiber cable (jacket) with glowing core</span><span><i style="background:#ffb347"></i>Rx telemetry to SenseNet</span><span><i style="background:#50c878"></i>pillar = light lost at home</span><span><i style="background:#ff3b2f"></i>located fault</span><span>drag to orbit · scroll to zoom · click a home</span></div></div>
       <div class="flash" id="flash"></div><div class="cptcard" id="cptcard" hidden></div><div class="modetag" id="modetag"></div><div class="toast" id="toast"></div></div><aside class="side"><div class="fnbox" id="fnbox"></div><div class="cnt" id="cnt"></div><div class="cmp" id="cmp"></div></aside></div>
       <div class="vs" id="vs"><div><span>Classic alarm (today)</span><b id="vsa">waiting</b></div><div><span>SenseNet</span><b id="vsb">waiting</b></div></div>
@@ -734,7 +734,7 @@ function tween(el, to){
 }
 function render(){ readouts(); drawRx(); drawLoss(); drawSig(); fx();
   const keep = S; if (MODE.healthy) S = D.scenarios.find(s => !s.truth.length) || S;
-  drawTree(); if (V3.on) upd3(); fnPanel(); counts(); cmpPanel(); updInsp(); S = keep; modeTag(); }
+  drawTree(); if (V3.on) upd3(); fnPanel(); counts(); cmpPanel(keep); updInsp(); S = keep; modeTag(); }
 
 function pick(i){
   S = D.scenarios[i];
@@ -813,11 +813,11 @@ function init3(){
   };
   const TM = (t, rx, ry, o) => { const m = t.clone(); m.needsUpdate = true; m.repeat.set(rx, ry); return new THREE.MeshStandardMaterial(Object.assign({ map: m, roughness: .85 }, o||{})); };
   // ground, streets, sidewalks
-  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(150, 120), TM(TX.grass, 14, 11)); gnd.rotation.x = -Math.PI/2; gnd.position.set(0, -.01, 5); sc.add(gnd);
-  const SX = b => (b - (nb-1)/2) * 18, CO = new THREE.Vector3(0, 0, -34), SP = new THREE.Vector3(0, 0, -16);
+  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(100, 36), TM(TX.grass, 10, 4)); gnd.rotation.x = -Math.PI/2; gnd.position.set(14, -.01, -35); sc.add(gnd);
+  const CO = new THREE.Vector3(0, 0, -34);
   const strip = (w, l, x, z, rot, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.rotation.x = -Math.PI/2; m.rotation.z = rot||0; m.position.set(x, .02, z); sc.add(m); return m; };
-  for (let b = 0; b < nb; b++){ strip(4, 42, SX(b), 12, 0, TM(TX.road, 1, 6)); strip(1, 42, SX(b) - 2.6, 12, 0, TM(TX.walk, 1, 30)); strip(1, 42, SX(b) + 2.6, 12, 0, TM(TX.walk, 1, 30)); }
-  strip(4, 22, 0, -25, 0, TM(TX.road, 1, 3)); strip(4, nb*18 + 4, 0, -10, Math.PI/2, TM(TX.road, 1, 9));
+  strip(4, 28.5, 15, -34, Math.PI/2, TM(TX.road, 1, 6));
+  strip(4, 20, 29.25, -42, 0, TM(TX.road, 1, 4));
   // central office (exchange building with antenna and lit windows)
   const co = new THREE.Group(); const bld = new THREE.Mesh(new THREE.BoxGeometry(12, 7, 7), TM(TX.concrete, 2, 1)); bld.position.y = 3.5; co.add(bld);
   const roofCO = new THREE.Mesh(new THREE.BoxGeometry(12.4, .4, 7.4), M(0x2a303b)); roofCO.position.y = 7.2; co.add(roofCO);
@@ -832,44 +832,8 @@ function init3(){
     const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1*s, 0), leafMs[Math.floor(Math.random()*3)]); lf.position.y = 2.2*s; lf.rotation.y = Math.random()*6; t.add(lf); t.position.set(x, 0, z); sc.add(t); };
   const lampM = M(0x9aa3b2), glowM = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
   const lamp = (x, z) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.4, 6), lampM); p.position.set(x, 1.7, z); sc.add(p); const bl = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 8), glowM); bl.position.set(x, 3.5, z); sc.add(bl); };
-  for (let b = 0; b < nb; b++) for (let i = 0; i < 4; i++){ lamp(SX(b) - 2.4, 1 + i*9); lamp(SX(b) + 2.4, 5.5 + i*9); }
-  for (let i = 0; i < 26; i++){ const x = (Math.random() - .5)*130, z = -40 + Math.random()*85; if (Math.min(...[...Array(nb)].map((_, b) => Math.abs(x - SX(b)))) < 11 && z > -8) continue; if (Math.abs(x) < 9 && z < -6) continue; tree(x, z, .9 + Math.random()*.7); }
-  // houses: varied styles, real roofs, doors, windows, chimneys, garden plots
-  const HP = j => { const b = Math.floor(j/per), i = j % per, side = i % 2 ? 1 : -1; return new THREE.Vector3(SX(b) + side*6.5, 0, -2 + Math.floor(i/2)*9 + (side > 0 ? 3 : 0)); };
-  const CAB = b => new THREE.Vector3(SX(b), 0, -6);
-  const STY = [{ wall: TX.brick, roof: TX.tile }, { wall: TX.siding, roof: TX.slate }, { wall: TX.plaster, roof: TX.tile }, { wall: TX.siding, roof: TX.tile }, { wall: TX.brick, roof: TX.slate }];
-  const gable = (w, d, h) => { const g = new THREE.BufferGeometry(), hw = w/2, hd = d/2;
-    const v = [-hw,0,-hd, hw,0,-hd, 0,h,-hd,  -hw,0,hd, 0,h,hd, hw,0,hd,  -hw,0,-hd, 0,h,-hd, 0,h,hd, -hw,0,-hd, 0,h,hd, -hw,0,hd,  hw,0,-hd, hw,0,hd, 0,h,hd, hw,0,-hd, 0,h,hd, 0,h,-hd];
-    const uv = [0,0, 1,0, .5,1,  0,0, .5,1, 1,0,  0,0, 0,1, 1,1, 0,0, 1,1, 1,0,  0,0, 1,0, 1,1, 0,0, 1,1, 0,1];
-    g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
-  const doorM = M(0x6b3e26), frameM = M(0xf2efe8), chimM = TM(TX.brick, .5, 1), fenceM = M(0xd9d4c7), lawnM = TM(TX.grass, 2, 2, { color: 0x9fdc9f });
-  V3.house = []; V3.pil = []; const hit = [];
-  for (let j = 0; j < N; j++){
-    const g = new THREE.Group(), p = HP(j), sty = STY[j % STY.length], two = j % 3 === 0, w = 3.4 + (j % 2)*.6, d = 3.4, hh = two ? 3.6 : 2.4;
-    const face = p.x > SX(Math.floor(j/per)) ? -1 : 1; g.position.copy(p);
-    const plot = new THREE.Mesh(new THREE.PlaneGeometry(6, 7), lawnM); plot.rotation.x = -Math.PI/2; plot.position.y = .015; g.add(plot);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), TM(sty.wall, w/3, hh/3)); body.position.y = hh/2; g.add(body);
-    const roof = new THREE.Mesh(gable(w + .5, d + .5, 1.5), TM(sty.roof, 1.5, 1, { side: THREE.DoubleSide })); roof.position.y = hh; g.add(roof);
-    const ch = new THREE.Mesh(new THREE.BoxGeometry(.45, 1.2, .45), chimM); ch.position.set(w*.25, hh + 1.1, -d*.2); g.add(ch);
-    // facade facing the street: door + windows (x faces street)
-    const fx = face * -1; // street is toward -face side in x
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.3), doorM); door.position.set(fx*(w/2 + .01), .65, .5); door.rotation.y = fx*Math.PI/2; g.add(door);
-    const winM = new THREE.MeshBasicMaterial({ color: 0xffd27a }); const wins = [];
-    const addWin = (y, z) => { const fr = new THREE.Mesh(new THREE.PlaneGeometry(.85, .75), frameM); fr.position.set(fx*(w/2 + .015), y, z); fr.rotation.y = fx*Math.PI/2; g.add(fr);
-      const wi = new THREE.Mesh(new THREE.PlaneGeometry(.7, .6), winM); wi.position.set(fx*(w/2 + .025), y, z); wi.rotation.y = fx*Math.PI/2; g.add(wi); wins.push(wi); };
-    addWin(1.3, -.8); if (two){ addWin(2.9, -.8); addWin(2.9, .6); }
-    const sideW = new THREE.Mesh(new THREE.PlaneGeometry(.7, .6), winM); sideW.position.set(0, hh*.55, d/2 + .02); g.add(sideW);
-    // fence + ONT box on the wall
-    for (let f = -2.8; f <= 2.8; f += .7){ const pk = new THREE.Mesh(new THREE.BoxGeometry(.08, .55, .08), fenceM); pk.position.set(fx*2.9, .28, f); g.add(pk); }
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, 5.8), fenceM); rail.position.set(fx*2.9, .42, 0); g.add(rail);
-    const ont = new THREE.Mesh(new THREE.BoxGeometry(.12, .4, .3), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x50c878, emissiveIntensity: .6 })); ont.position.set(fx*(w/2 + .07), 1, 1.2); g.add(ont);
-    if (j % 4 === 1) tree(p.x - fx*2.3, p.z + 2.6, .8);
-    const pil = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 1, 12), new THREE.MeshBasicMaterial({ color: 0x50c878, transparent: true, opacity: .85 })); pil.position.y = hh + 2.2; g.add(pil);
-    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(.6), new THREE.MeshBasicMaterial({ color: 0xff3b2f })); badge.position.y = hh + 3.2; badge.visible = false; g.add(badge);
-    body.userData.j = j; roof.userData.j = j; hit.push(body, roof); sc.add(g); V3.house.push({ g, body, roof, win: winM, ont, hh, badge }); V3.pil.push(pil);
-  }
-  for (let b = 0; b < nb; b++){ const c = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2, 1), M(0x8a94a6)); c.position.copy(CAB(b)).add(new THREE.Vector3(1.6, 1, 0)); sc.add(c); }
-  const spc = new THREE.Mesh(new THREE.BoxGeometry(2, 2.6, 1.4), M(0xa9b3c6)); spc.position.copy(SP).add(new THREE.Vector3(2, 1.3, 0)); sc.add(spc);
+  for (let i = 0; i < 9; i++){ lamp(4 + i*3.2, -31.6); }
+  [[-14,-26],[-20,-40],[-26,-30],[-12,-47],[8,-24],[18,-26],[40,-28],[46,-40],[-30,-46],[22,-46]].forEach(([x, z], i) => tree(x, z, .9 + (i % 3)*.25));
   // fiber paths (buried, shown as glowing conduit just under the street)
   const y = .15, P3 = (x, z) => new THREE.Vector3(x, y, z);
   const seg = pts => { const c = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) c.add(new THREE.LineCurve3(pts[i-1], pts[i])); return c; };
@@ -878,20 +842,16 @@ function init3(){
     const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad, 10), new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, emissive: 0x000000, roughness: .5, transparent: true, opacity: .55, depthWrite: false }));
     const core = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad*.32, 6), new THREE.MeshBasicMaterial({ color: 0x8fe3ff, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.userData.core = core; sc.add(core); sc.add(m); return m; };
-  const feederC = seg([P3(0, CO.z), P3(0, SP.z)]);
-  const brC = [...Array(nb)].map((_, b) => seg([P3(0, SP.z), P3(0, -10), P3(SX(b), -10), P3(SX(b), -6)]));
-  const drC = [...Array(N)].map((_, j) => { const b = Math.floor(j/per), h = HP(j); return seg([P3(SX(b), -6), P3(SX(b), h.z), P3(h.x, h.z)]); });
-  V3.feeder = tubeOf(feederC, .45); V3.br = brC.map(c => tubeOf(c, .3)); V3.dr = drC.map(c => tubeOf(c, .12));
   // light pulses travel CO -> house
   var pg = new THREE.SphereGeometry(.38, 8, 8); V3.pul = [];
   for (let i = 0; i < 90; i++){ const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true })); sc.add(m); V3.pul.push({ m, j: i % N, t: Math.random() }); }
-  // ---- port 2: a healthy twin district on the empty right side of the city ----
+  // ---- the simulated PON port: a city district on the right side of the city block ----
   const SP2 = new THREE.Vector3(29.25, 0, -74), ZB = b => -79 - b*9, CAB2 = b => new THREE.Vector3(33, 0, ZB(b));
   const HP2 = j => { const b = Math.floor(j/per), i = j % per, side = i % 2 ? 1 : -1; return new THREE.Vector3(38 + Math.floor(i/2)*10 + (side > 0 ? 4 : 0), 0, ZB(b) + side*3.8); };
   const s2 = (w, l, x, z, rot, mat) => { const m = strip(w, l, x, z, rot, mat); m.position.y = .06; return m; };
   s2(3, 44, 51, ZB(0), Math.PI/2, TM(TX.road, 1, 10)); for (let b = 1; b < nb; b++) s2(3, 44, 51, ZB(b), Math.PI/2, TM(TX.road, 1, 10));
   const twM = [0x8f9bb0, 0x6f7c92, 0xa7a196, 0x7d8aa0].map(c => TM(TX.concrete, 1, 1, { color: c }));
-  V3.tw = []; const twHit = [];
+  V3.tw = []; V3.house = []; V3.pil = []; const twHit = [], hit = twHit;
   for (let j = 0; j < N; j++){ const g = new THREE.Group(), p = HP2(j), h = 4 + ((j*37) % 7)*1.1, w = 3.6; g.position.copy(p);
     const lot = new THREE.Mesh(new THREE.PlaneGeometry(6, 5.6), M(0x39414f)); lot.rotation.x = -Math.PI/2; lot.position.y = .05; g.add(lot);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), twM[j % 4].clone()); body.material.map = body.material.map.clone(); body.material.map.needsUpdate = true; body.material.map.repeat.set(1, h/6); body.position.y = h/2; g.add(body);
@@ -899,19 +859,20 @@ function init3(){
     const fz = p.z > ZB(Math.floor(j/per)) ? -1 : 1;
     const ont = new THREE.Mesh(new THREE.BoxGeometry(.3, .4, .12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x50c878, emissiveIntensity: .6 })); ont.position.set(.9, 1, fz*(w/2 + .07)); g.add(ont);
     const pil = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 1, 12), new THREE.MeshBasicMaterial({ color: 0x50c878, transparent: true, opacity: .85 })); g.add(pil);
-    body.userData.t = j; twHit.push(body); sc.add(g); V3.tw.push({ g, body, cap, h, ont, pil });
+    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(.6), new THREE.MeshBasicMaterial({ color: 0xff3b2f })); badge.visible = false; g.add(badge);
+    body.userData.j = j; twHit.push(body); sc.add(g); const E = { g, body, roof: cap, cap, h, hh: h, ont, pil, badge, win: new THREE.MeshBasicMaterial(), base: body.material.color.getHex() };
+    V3.tw.push(E); V3.house.push(E); V3.pil.push(pil);
   }
   for (let b = 0; b < nb; b++){ const c = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1.4), M(0x8a94a6)); c.position.copy(CAB2(b)).add(new THREE.Vector3(0, 1, 1.6)); sc.add(c); }
   const sp2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 2), M(0xa9b3c6)); sp2.position.copy(SP2).add(new THREE.Vector3(-1.8, 1.3, 0)); sc.add(sp2);
   const feed2C = seg([P3(1.5, CO.z), P3(29.25, CO.z), P3(29.25, SP2.z)]);
   const br2C = [...Array(nb)].map((_, b) => seg([P3(29.25, SP2.z), P3(29.25, ZB(b)), P3(33, ZB(b))]));
   const dr2C = [...Array(N)].map((_, j) => { const b = Math.floor(j/per), h = HP2(j); return seg([P3(33, ZB(b)), P3(h.x, ZB(b)), P3(h.x, h.z)]); });
-  V3.feed2 = tubeOf(feed2C, .4); V3.br2 = br2C.map(c => tubeOf(c, .28)); V3.dr2 = dr2C.map(c => tubeOf(c, .12));
-  V3.pul2 = []; for (let i = 0; i < 60; i++){ const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xbfffd8, transparent: true })); sc.add(m); V3.pul2.push({ m, j: i % N, t: Math.random() }); }
-  V3.tel2 = []; for (let i = 0; i < 80; i++){ const m = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, .22), new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true })); sc.add(m); V3.tel2.push({ m, j: i % N, t: Math.random() }); }
-  Object.assign(V3, { HP2, feed2C, br2C, dr2C, twHit });
+  const feederC = feed2C, brC = br2C, drC = dr2C, HP = HP2, CAB = CAB2, SP = SP2;
+  V3.feeder = tubeOf(feederC, .45); V3.br = brC.map(c => tubeOf(c, .3)); V3.dr = drC.map(c => tubeOf(c, .12));
+  Object.assign(V3, { HP2, ZB, twHit });
   // SenseNet analytics core floating above, telemetry rises to it
-  const core = new THREE.Group(); core.position.set(0, 26, -6); sc.add(core);
+  const core = new THREE.Group(); core.position.set(40, 30, -66); sc.add(core);
   const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 1), new THREE.MeshBasicMaterial({ color: 0x4cc3ff, wireframe: true })); core.add(ico);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(4, .08, 8, 64), new THREE.MeshBasicMaterial({ color: 0x4cc3ff, transparent: true, opacity: .6 })); ring.rotation.x = Math.PI/2; core.add(ring);
   const tg = new THREE.BoxGeometry(.22, .22, .22); V3.tel = [];
@@ -933,7 +894,7 @@ function init3(){
     hz.waves = [0,1,2].map(i => { const w = new THREE.Mesh(new THREE.RingGeometry(.6+i*.7, .7+i*.7, 32), new THREE.MeshBasicMaterial({ color: 0xb38cff, transparent: true, side: THREE.DoubleSide })); w.rotation.x = -Math.PI/2; w.position.y = .05; hz.hand.add(w); return w; }); }
   Object.values({ a: hz.dig, b: hz.water, c: hz.spark, d: hz.kink, e: hz.hand }).forEach(o => { o.visible = false; sc.add(o); });
   // camera orbit
-  const cs = { th: .55, ph: .95, R: 122, tgt: new THREE.Vector3(14, 0, -30), want: new THREE.Vector3(14, 0, -30), wantR: 122 };
+  const cs = { th: .55, ph: .95, R: 84, tgt: new THREE.Vector3(46, 0, -84), want: new THREE.Vector3(46, 0, -84), wantR: 84 };
   const place = () => { cam.position.set(cs.tgt.x + cs.R*Math.sin(cs.ph)*Math.sin(cs.th), cs.tgt.y + cs.R*Math.cos(cs.ph), cs.tgt.z + cs.R*Math.sin(cs.ph)*Math.cos(cs.th)); cam.lookAt(cs.tgt); };
   let drag = null, moved = 0; const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
   el.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; moved = 0; el.setPointerCapture(e.pointerId); });
@@ -943,11 +904,10 @@ function init3(){
   el.addEventListener("wheel", e => { e.preventDefault(); cs.wantR = Math.min(140, Math.max(22, cs.wantR * (1 + e.deltaY*.001))); }, { passive: false });
   el.addEventListener("pointerleave", () => V3.hov = null);
   function pickHouse(e){ const b = el.getBoundingClientRect(); mv.set((e.clientX-b.left)/b.width*2-1, -(e.clientY-b.top)/b.height*2+1); ray.setFromCamera(mv, cam); const h = ray.intersectObjects(hit)[0]; return h ? h.object.userData.j : null; }
-  $("v3cmp").onclick = () => { V3.follow = false; V3.sel = null; cs.want.set(24, 0, -42); cs.wantR = 128; cs.th = .9; cs.ph = .8; };
-  $("v3reset").onclick = () => { V3.follow = true; V3.sel = null; cs.want.set(14, 0, -30); cs.wantR = 122; };
+  $("v3reset").onclick = () => { V3.follow = true; V3.sel = null; cs.want.set(46, 0, -84); cs.wantR = 84; };
   ["tel","pil","lab"].forEach(id => $("l"+id).onchange = e => { V3.layers[id] = e.target.checked; });
   new ResizeObserver(() => { const w = el.clientWidth, hh = el.clientHeight; if (!w) return; r.setSize(w, hh); cam.aspect = w/hh; cam.updateProjectionMatrix(); }).observe(el);
-  Object.assign(V3, { r, sc, cam, cs, place, HP, CAB, SX, SP, CO, feederC, brC, drC, core, ico, ring, beam, mark, hz, burst: 0 });
+  Object.assign(V3, { r, sc, cam, cs, place, HP, CAB, SP, CO, feederC, brC, drC, core, ico, ring, beam, mark, hz, burst: 0 });
   // user-supplied building models: telecom exchange (OLT), city block backdrop, apartment buildings (MDUs)
   (async () => { try {
     if (!THREE.GLTFLoader) await loadScript("gltf-loader.js");
@@ -959,21 +919,16 @@ function init3(){
     co.children.forEach(c => { if (c !== V3.beacon) c.visible = false; }); V3.beacon.position.set(-3.6, off.userData.h + .4 - co.position.y, 3); V3.office = off;
     const city = fit(await parse("BLD_CITY", "bld-city.js"), 150); shade(city); city.position.set(0, -6.86, -52 - 31); sc.add(city); V3.city = city;
     const mdu = fit(await parse("BLD_MDU", "bld-mdu.js"), 4.6); shade(mdu);
-    V3.house.forEach((H, j) => { if (j % 4 !== 2) return; const g = H.g;
-      g.children.forEach(c => { const plot = c.geometry && c.geometry.type === "PlaneGeometry" && Math.abs(c.rotation.x + Math.PI/2) < 1e-3 && c.position.y < .05;
-        if (!(c === H.body || c === H.badge || c === H.ont || plot || V3.pil.includes(c))) c.visible = false; });
-      H.body.visible = false; H.roof.visible = false;
-      const m = mdu.clone(); m.rotation.y = (H.g.position.x > SX(Math.floor(j/per)) ? 1 : -1)*Math.PI/2; g.add(m); H.hh = mdu.userData.h; H.mdu = true; });
-    V3.tw.forEach((T, j) => { if (j % 3 !== 1) return; T.body.visible = false; T.cap.visible = false; const m = mdu.clone(); m.rotation.y = (T.g.position.z > ZB(Math.floor(j/per)) ? Math.PI : 0); T.g.add(m); T.h = mdu.userData.h; });
+    V3.tw.forEach((T, j) => { if (j % 3 !== 1) return; T.body.visible = false; T.cap.visible = false; const m = mdu.clone(); m.rotation.y = (T.g.position.z > ZB(Math.floor(j/per)) ? Math.PI : 0); T.g.add(m); T.h = T.hh = mdu.userData.h; T.mdu = true; });
   } catch (e){ console.warn("building models not loaded", e); } })();
 
   let last = performance.now();
   (function loop(now){ requestAnimationFrame(loop); if (!V3.on || cur !== "demo") return; const dt = Math.max(0, Math.min(.05, (now-last)/1000)); last = now; const sd = timer ? dt : 0; V3.simT = (V3.simT || 0) + sd; tick3(sd, V3.simT, dt); })(last);
 }
 function faultPos(a){ const per = D.onts_per_branch;
-  if (a.level === "feeder") return new THREE.Vector3(0, 0, (V3.CO.z + V3.SP.z)/2);
-  if (a.level === "branch"){ const b = +a.segment.split("_")[1]; return new THREE.Vector3(V3.SX(b)*.6, 0, -10); }
-  const j = +a.segment.split("_")[1], h = V3.HP(j); return new THREE.Vector3((V3.SX(Math.floor(j/per)) + h.x)/2, 0, h.z); }
+  if (a.level === "feeder") return new THREE.Vector3(29.25, 0, -50);
+  if (a.level === "branch"){ const b = +a.segment.split("_")[1]; return new THREE.Vector3(31, 0, V3.ZB(b)); }
+  const j = +a.segment.split("_")[1], h = V3.HP(j); return new THREE.Vector3(h.x - 2.5, 0, V3.ZB(Math.floor(j/per))); }
 function tick3(dt, T, cdt){
   const per = D.onts_per_branch, N = D.n_branches*per, st = V3.st || {}, red = st.red || new Set(), cs = V3.cs, L = V3.layers, spd = timer ? 1 : .45;
   // camera ease
@@ -991,14 +946,14 @@ function tick3(dt, T, cdt){
   // telemetry: every home reports Rx up to SenseNet; a dead home goes silent
   V3.tel.forEach(q => { q.t += dt*.35*spd; if (q.t > 1){ q.t = 0; q.j = Math.floor(Math.random()*N); }
     if (!L.tel || dead(q.j)){ q.m.visible = false; return; } q.m.visible = true;
-    const h = V3.HP(q.j), a = new THREE.Vector3(h.x, 5.5, h.z), c = V3.core.position, u = q.t;
+    const h = V3.HP(q.j), a = new THREE.Vector3(h.x, V3.house[q.j].hh + 1, h.z), c = V3.core.position, u = q.t;
     q.m.position.set(a.x + (c.x-a.x)*u, a.y + (c.y-a.y)*u + Math.sin(u*Math.PI)*6, a.z + (c.z-a.z)*u);
     q.m.material.color.setHex(S.flags[q.j][k] === "1" ? 0xff7a5a : 0xffb347); q.m.material.opacity = 1 - u*.6; });
   // Rx pillars + house tint
   for (let j = 0; j < N; j++){ const P = V3.pil[j], H = V3.house[j], v = st.rx ? st.rx[j] : 0;
     P.visible = L.pil; const hgt = Math.max(.25, v*1.3); P.scale.y += (hgt - P.scale.y)*Math.min(1, cdt*6); P.position.y = H.hh + 2.2 + P.scale.y/2;
     P.material.color.setHex(st.los && st.los[j] ? 0x8b1a12 : v > 1.5 ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878);
-    const sel = V3.sel === j || V3.hov === j; H.body.material.emissive.setHex(sel ? 0x334466 : 0x000000);
+    const sel = V3.sel === j || V3.hov === j; H.body.material.emissive.setHex(sel ? 0x334466 : 0x000000); H.body.material.color.setHex(st.los && st.los[j] ? 0x2a2f38 : H.base);
     H.win.color.setHex(st.los && st.los[j] ? 0x222833 : 0xffd27a); H.ont.material.emissive.setHex(st.los && st.los[j] ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878); H.ont.material.emissiveIntensity = .5 + .5*Math.abs(Math.sin(T*3 + j)); }
   if (V3.beacon) V3.beacon.visible = Math.sin(T*4) > 0;
   V3.house.forEach((H, j) => { const on = MODE.lens === "today" && st.cl && st.cl[j]; H.badge.visible = !!on; if (on){ H.badge.rotation.y = T*3; H.badge.position.y = H.hh + 3.2 + Math.sin(T*5 + j)*.3; } });
@@ -1011,26 +966,6 @@ function tick3(dt, T, cdt){
     V3.beam.scale.y = len; V3.beam.position.copy(c).lerp(fp, .5); V3.beam.lookAt(fp); V3.beam.rotateX(Math.PI/2); V3.beam.material.opacity = .14 + .1*Math.sin(T*4);
     V3.mark.position.set(fp.x, .08, fp.z); const s = 1 + (T % 1.4)*2.2; V3.mark.scale.set(s, s, s); V3.mark.material.opacity = 1 - (T % 1.4)/1.4; }
   else V3.beam.visible = V3.mark.visible = false;
-  // port 2 (city district): always the healthy reference
-  if (V3.tw){ const s2 = V3.st2 || {};
-    V3.tw.forEach((Q, j) => { const v = s2.rx ? s2.rx[j] : 0, f = s2.fl && s2.fl[j]; Q.pil.visible = L.pil; const hg = Math.max(.25, v*1.3); Q.pil.scale.y += (hg - Q.pil.scale.y)*Math.min(1, cdt*6); Q.pil.position.y = Q.h + 1.4 + Q.pil.scale.y/2;
-      Q.pil.material.color.setHex(f ? 0xffb347 : 0x50c878); Q.ont.material.emissive.setHex(f ? 0xffb347 : 0x50c878); Q.ont.material.emissiveIntensity = .5 + .5*Math.abs(Math.sin(T*3 + j)); });
-    setT(V3.feed2, false); V3.br2.forEach(m => setT(m, false)); V3.dr2.forEach(m => setT(m, false));
-    V3.pul2.forEach(p => { p.t += dt*.28*spd; if (p.t > 1){ p.t = 0; p.j = Math.floor(Math.random()*N); } const b = Math.floor(p.j/per), s = p.t*3, leg = Math.min(2, Math.floor(s)), u = Math.min(1, s - leg);
-      p.m.position.copy((leg === 0 ? V3.feed2C : leg === 1 ? V3.br2C[b] : V3.dr2C[p.j]).getPointAt(u)); });
-    V3.tel2.forEach(q => { q.t += dt*.35*spd; if (q.t > 1){ q.t = 0; q.j = Math.floor(Math.random()*N); } if (!L.tel){ q.m.visible = false; return; } q.m.visible = true;
-      const h = V3.HP2(q.j), a = new THREE.Vector3(h.x, V3.tw[q.j].h + 1, h.z), c = V3.core.position, u = q.t;
-      q.m.position.set(a.x + (c.x-a.x)*u, a.y + (c.y-a.y)*u + Math.sin(u*Math.PI)*8, a.z + (c.z-a.z)*u); q.m.material.color.setHex(s2.fl && s2.fl[q.j] ? 0xffb347 : 0x7dffb0); q.m.material.opacity = 1 - u*.6; }); }
-  // hazards
-  const hz = V3.hz, ev = st.ev; [hz.dig, hz.water, hz.spark, hz.kink, hz.hand].forEach(o => o.visible = false);
-  if (ev){ const p = ev.pos;
-    if (ev.kind === "transient"){ hz.dig.visible = true; hz.dig.position.set(p.x - 5, 0, p.z + 3); hz.arm.rotation.z = -.5 + Math.sin(T*2.2)*.35; }
-    if (ev.kind === "slow_drift"){ hz.water.visible = true; hz.water.position.set(p.x, .05, p.z); const s = 1 + ev.p*3.5 + Math.sin(T*2)*.1; hz.water.scale.set(s, s, s); }
-    if (ev.kind === "cut"){ hz.spark.visible = true; hz.spark.position.set(p.x, .3, p.z); hz.sp.forEach(s => { s.t += dt*1.4; if (s.t > 1){ s.t = 0; s.v.set((Math.random()-.5)*6, 4 + Math.random()*4, (Math.random()-.5)*6); }
-      s.s.position.set(s.v.x*s.t, s.v.y*s.t - 6*s.t*s.t, s.v.z*s.t); s.s.material.color.setHex(s.t < .5 ? 0xffd27a : 0xff5d2f); }); }
-    if (ev.kind === "step_dip"){ hz.kink.visible = true; hz.kink.position.set(p.x, .6, p.z); hz.kink.rotation.z = T*.8; }
-    if (ev.kind === "vibration"){ hz.hand.visible = true; hz.hand.position.set(p.x + Math.sin(T*40)*.08, 0, p.z + 2.5); hz.waves.forEach((w, i) => { const s = 1 + ((T*1.5 + i/3) % 1)*1.6; w.scale.set(s, s, s); w.material.opacity = 1 - ((T*1.5 + i/3) % 1); }); }
-  }
   V3.r.render(V3.sc, V3.cam);
   // HTML labels
   const lab = $("lab3"), tip = $("tip3"), el = $("tree3");
@@ -1040,12 +975,11 @@ function tick3(dt, T, cdt){
     tip.style.display = "block"; tip.style.transform = `translate(${x}px,${y}px) translate(-50%,-110%)`;
     tip.innerHTML = `<b>Home ${j+1}</b> · branch ${Math.floor(j/per)}<br>Rx now <b>${rx < -39 ? "LOS" : rx.toFixed(1) + " dBm"}</b><br>normal ${baseOf(j).toFixed(1)} dBm · z ${(+dz).toFixed(1)}<br>${S.flags[j][k] === "1" ? '<span style="color:#ffb347">flagged anomaly</span>' : '<span style="color:#50c878">healthy</span>'}`; }
   else tip.style.display = "none";
-  const tA = $("ptagA"), tB = $("ptagB"), C = V3.cmp;
-  if (C && L.lab && V3.tw){ const put = (t, v, html, cls) => { const p = v.clone().project(V3.cam); if (p.z > 1){ t.style.display = "none"; return; } const [x, y] = proj(v); t.style.display = "block"; t.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (t._h !== html){ t._h = html; t.innerHTML = html; t.className = cls; } };
-    const bad = C.A.a + C.A.r > 0;
-    put(tA, new THREE.Vector3(-22, 12, 30), `<b>PORT 1 · neighbourhood</b><br><span class="s">${esc(C.nameA)}</span><br>${bad ? `<i style="color:#ff6b5a">${C.A.a + C.A.r} of 32 homes affected${C.A.r ? " · " + C.A.r + " dark" : ""}</i>` : `<i style="color:#50c878">all 32 homes healthy</i>`}`, "ptag" + (bad ? " bad" : ""));
-    put(tB, new THREE.Vector3(56, 14, -110), `<b>PORT 2 · city district</b><br><span class="s">healthy reference, same day</span><br><i style="color:#50c878">${C.B.g} of 32 homes healthy</i>`, "ptag"); }
-  else tA.style.display = tB.style.display = "none";
+  const tA = $("ptagA"), C = V3.cmp;
+  if (C && L.lab){ const v = new THREE.Vector3(56, 9, -111), p = v.clone().project(V3.cam);
+    if (p.z > 1) tA.style.display = "none"; else { const [x, y] = proj(v), bad = C.A.a + C.A.r > 0, html = `<b>SIMULATED PON PORT · city district</b><br><span class="s">${esc(C.nameA)}</span><br>${bad ? `<i style="color:#ff6b5a">${C.A.a + C.A.r} of 32 homes affected${C.A.r ? " · " + C.A.r + " dark" : ""}</i>` : `<i style="color:#50c878">all 32 homes healthy</i>`}`;
+      tA.style.display = "block"; tA.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (tA._h !== html){ tA._h = html; tA.innerHTML = html; tA.className = "ptag" + (bad ? " bad" : ""); } } }
+  else tA.style.display = "none";
 }
 function upd3(){
   if (!V3.r) return; const h = tOf(k), act = activeAlerts(h), per = D.onts_per_branch, N = D.n_branches*per, tr = S.truth[0];
@@ -1053,8 +987,7 @@ function upd3(){
   const a = act[0]; const st = { red: new Set(act.map(x => x.segment)), cut: act.some(x => x.type === "cut"), rx, los, fl, cl, alert: !!a };
   if (a){ st.fp = faultPos(a); st.labHtml = `<b>${esc(a.id)} · ${esc(a.label.split(":")[0])}</b><br>${esc(a.segment.replace("_"," "))} · ${a.onts.length} homes · conf ${a.confidence.toFixed(2)}`;
     if (V3.follow){ V3.cs.want.copy(st.fp); V3.cs.wantR = 55; } }
-  else if (V3.follow){ V3.cs.want.set(14, 0, -30); V3.cs.wantR = 122; }
-  const H2 = D.scenarios.find(x => !x.truth.length) || S; lossSeries(H2); V3.st2 = { rx: H2._base.map((b, j) => H2.rx[j][k] < -39 ? 6 : b - H2.rx[j][k]), fl: H2.flags.map(f => f[k] === "1") };
+  else if (V3.follow){ V3.cs.want.set(46, 0, -84); V3.cs.wantR = 84; }
   if (tr && h >= tr.t_start_h && h <= tr.t_end_h + .1) st.ev = { kind: tr.kind, pos: faultPos({ level: tr.segment === "feeder" ? "feeder" : tr.segment.split("_")[0], segment: tr.segment }), p: Math.min(1, (h - tr.t_start_h)/Math.max(.25, tr.t_end_h - tr.t_start_h)) };
   V3.st = st;
 }
@@ -1124,14 +1057,14 @@ function lossSeries(X){ if (X._loss) return X._loss; const n = X.rx.length, T = 
   const base = X.rx.map(r => { let s = 0; for (let t = 0; t < m; t++) s += r[t]; return s/m; }), out = [];
   for (let t = 0; t < T; t++){ let s = 0; for (let j = 0; j < n; j++) s += Math.max(0, Math.min(8, base[j] - Math.max(X.rx[j][t], base[j] - 8))); out.push(s/n); }
   X._base = base; return X._loss = out; }
-function cmpPanel(){ const H2 = D.scenarios.find(x => !x.truth.length) || S, A = portStats(S), B = portStats(H2), la = lossSeries(S), lb = lossSeries(H2), n = la.length, today = MODE.lens === "today";
+function cmpPanel(F){ F = F || S; const H2 = D.scenarios.find(x => !x.truth.length) || S, A = portStats(F), B = portStats(H2), la = lossSeries(F), lb = lossSeries(H2), n = la.length, today = MODE.lens === "today";
   const W = 260, Hh = 70, mx = Math.max(1, ...la, ...lb), X = t => t/(n-1)*W, Y = v => Hh - 4 - (v/mx)*(Hh - 12);
   const pl = (sr, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" points="${sr.slice(0, k+1).map((v, t) => X(t).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/>`;
-  const nameA = MODE.healthy || !S.truth.length ? "normal day" : S.name; V3.cmp = { A, B, nameA };
+  const nameA = MODE.healthy || !S.truth.length ? "normal day" : S.name, nameF = F.truth.length ? F.name : "normal day"; V3.cmp = { A: MODE.healthy ? B : A, B, nameA };
   const row = (l, a, b) => `<tr><td>${l}</td><td class="${a !== b ? "a" : ""}">${a}</td><td>${b}</td></tr>`;
-  $("cmp").innerHTML = `<h5>Fault port vs healthy port</h5><table><tr><td></td><td class="a">Port 1</td><td class="b">Port 2</td></tr>${row("Healthy homes", A.g, B.g)}${row("Anomalous", A.a, B.a)}${row("Dark (LOS)", A.r, B.r)}${today ? row("Classic alarms", A.cl, B.cl) : row("SenseNet alerts", A.al, B.al)}</table>
+  $("cmp").innerHTML = `<h5>With fault vs without fault</h5><table><tr><td></td><td class="a">Fault</td><td class="b">Normal</td></tr>${row("Healthy homes", A.g, B.g)}${row("Anomalous", A.a, B.a)}${row("Dark (LOS)", A.r, B.r)}${today ? row("Classic alarms", A.cl, B.cl) : row("SenseNet alerts", A.al, B.al)}</table>
     <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${Hh-4}" y2="${Hh-4}" stroke="currentColor" opacity=".2"/>${pl(lb, "#50c878")}${pl(la, "#ff6b5a")}</svg>
-    <div class="k"><b class="a">red</b> Port 1, the neighbourhood (${esc(nameA.toLowerCase())}). <b class="b">green</b> Port 2, the city district: same simulator, no fault. Line = mean extra loss per home in dB, so far today.</div>`; }
+    <div class="k"><b class="a">red</b> the city district with the fault (${esc(nameF.toLowerCase())}). <b class="b">green</b> the same district on a normal day. Line = mean extra loss per home in dB, so far today.</div>`; }
 /* ---- extra loss per branch ---- */
 function baseOf(i){ const r = S.rx[i], m = W0(); let s = 0; for (let t = 0; t < m; t++) s += r[t]; return s/m; }
 function drawLoss(){
