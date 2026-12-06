@@ -788,7 +788,7 @@ const V3 = { on: false, layers: { tel: true, pil: true, lab: true }, follow: tru
 function init3(){
   if (V3.r || !window.THREE) return; const el = $("tree3"), W = el.clientWidth, H = el.clientHeight;
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(W, H); el.prepend(r.domElement);
-  const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x0b1220, 70, 150);
+  const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x0b1220, 95, 240);
   const cam = new THREE.PerspectiveCamera(42, W/H, .1, 400);
   sc.add(new THREE.HemisphereLight(0x9fb8ff, 0x101820, .75)); const dl = new THREE.DirectionalLight(0xffffff, .7); dl.position.set(-20, 40, 25); sc.add(dl);
   const nb = D.n_branches, per = D.onts_per_branch, N = nb*per;
@@ -918,6 +918,24 @@ function init3(){
   ["tel","pil","lab"].forEach(id => $("l"+id).onchange = e => { V3.layers[id] = e.target.checked; });
   new ResizeObserver(() => { const w = el.clientWidth, hh = el.clientHeight; if (!w) return; r.setSize(w, hh); cam.aspect = w/hh; cam.updateProjectionMatrix(); }).observe(el);
   Object.assign(V3, { r, sc, cam, cs, place, HP, CAB, SX, SP, CO, feederC, brC, drC, core, ico, ring, beam, mark, hz, burst: 0 });
+  // user-supplied building models: telecom exchange (OLT), city block backdrop, apartment buildings (MDUs)
+  (async () => { try {
+    if (!THREE.GLTFLoader) await loadScript("gltf-loader.js");
+    const parse = async (g, src) => { if (!window[g]) await loadScript(src); const bin = Uint8Array.from(atob(window[g]), c => c.charCodeAt(0)).buffer; return (await new Promise((ok, no) => new THREE.GLTFLoader().parse(bin, "", ok, no))).scene; };
+    const fit = (o, w) => { o.updateMatrixWorld(true); const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.multiplyScalar(w/Math.max(s.x, s.z)); o.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); o.position.x -= c.x; o.position.z -= c.z; o.position.y -= b.min.y; const g = new THREE.Group(); g.add(o); g.userData.h = b.max.y - b.min.y; return g; };
+    const shade = o => o.traverse(m => { if (m.isMesh){ m.castShadow = false; const ms = Array.isArray(m.material) ? m.material : [m.material]; ms.forEach(x => { if (x.map) x.map.anisotropy = 4; x.side = THREE.DoubleSide; }); } });
+    const off = fit(await parse("BLD_OFFICE", "bld-office.js"), 15); off.traverse(m => { if (m.isMesh && /^Plane\.?020/.test(m.name)) m.visible = false; }); shade(off); off.position.copy(CO).add(new THREE.Vector3(0, 0, -7)); sc.add(off);
+    co.children.forEach(c => { if (c !== V3.beacon) c.visible = false; }); V3.beacon.position.set(-3.6, off.userData.h + .4 - co.position.y, 3); V3.office = off;
+    const city = fit(await parse("BLD_CITY", "bld-city.js"), 150); shade(city); city.position.set(0, -.02, -52 - 31); sc.add(city);
+    const mdu = fit(await parse("BLD_MDU", "bld-mdu.js"), 4.6); shade(mdu);
+    V3.house.forEach((H, j) => { if (j % 4 !== 2) return; const g = H.g;
+      g.children.forEach(c => { const plot = c.geometry && c.geometry.type === "PlaneGeometry" && Math.abs(c.rotation.x + Math.PI/2) < 1e-3 && c.position.y < .05;
+        if (!(c === H.body || c === H.badge || c === H.ont || plot || V3.pil.includes(c))) c.visible = false; });
+      H.body.visible = false; H.roof.visible = false;
+      const m = mdu.clone(); m.rotation.y = (H.g.position.x > SX(Math.floor(j/per)) ? 1 : -1)*Math.PI/2; g.add(m); H.hh = mdu.userData.h; H.mdu = true; });
+  } catch (e){ console.warn("building models not loaded", e); } })();
+
   let last = performance.now();
   (function loop(now){ requestAnimationFrame(loop); if (!V3.on || cur !== "demo") return; const dt = Math.max(0, Math.min(.05, (now-last)/1000)); last = now; const sd = timer ? dt : 0; V3.simT = (V3.simT || 0) + sd; tick3(sd, V3.simT, dt); })(last);
 }
@@ -1004,7 +1022,7 @@ $("mHealthy").onclick = () => { MODE.healthy = true; seg2("mFault","mHealthy",fa
 $("lSN").onclick = () => { MODE.lens = "sensenet"; seg2("lSN","lToday",true); render(); };
 $("lToday").onclick = () => { MODE.lens = "today"; seg2("lSN","lToday",false); render(); };
 function modeTag(){ const t = $("modetag"); t.className = "modetag" + (MODE.healthy ? "" : " f") + (MODE.lens === "today" ? " t" : "");
-  t.textContent = (MODE.healthy ? "Normal day" : "Fault: " + S.name) + " · " + (MODE.lens === "today" ? "today's per-ONT alarms" : "SenseNet view"); }
+  t.textContent = (MODE.healthy || !S.truth.length ? "Normal day" : "Fault: " + S.name) + " · " + (MODE.lens === "today" ? "today's per-ONT alarms" : "SenseNet view"); }
 function fnPanel(){
   const nb = D.n_branches, per = D.onts_per_branch, n = nb*per, f = j => S.flags[j][k] === "1";
   let all = 0; for (let j = 0; j < n; j++) all += f(j);
