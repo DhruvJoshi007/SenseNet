@@ -262,6 +262,29 @@ html.light .tabs button[aria-pressed=true]{background:#0f1722!important;color:#f
 html.light #vizpanel:fullscreen{background:#eef2f7}
 </style>
 <style>body:not(.playing) #treesvg .hot,body:not(.playing) #treesvg .flow{animation-play-state:paused}</style>
+<style>
+.insp{margin-top:14px}.inspgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:14px;margin-top:8px}
+@media(max-width:1000px){.inspgrid{grid-template-columns:1fr}}
+.inspview{position:relative;height:400px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16263d,#0a101b 75%)}
+.inspview canvas{display:block;cursor:grab}
+.insptools{position:absolute;left:10px;top:10px;z-index:2;display:flex;gap:10px;align-items:center;font-size:12.5px;color:#dbe4ee;background:rgba(11,18,32,.75);padding:5px 9px;border-radius:8px}
+.insplayers{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:#b8c2cf;max-width:70%;pointer-events:none}.insplayers i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.inspmeter{position:absolute;right:10px;top:10px;z-index:2;text-align:right;font-size:12px;color:#b8c2cf;background:rgba(11,18,32,.8);border:1px solid rgba(255,255,255,.08);padding:8px 10px;border-radius:10px;line-height:1.5}
+.inspmeter big{font:800 20px "Inter Tight",sans-serif}.inspmeter b{color:#eef2f5}
+.insplab{position:absolute;left:0;top:0;z-index:2;display:none;pointer-events:none;background:rgba(255,59,47,.92);color:#fff;font:700 12px Inter,sans-serif;padding:5px 9px;border-radius:99px;box-shadow:0 6px 20px rgba(255,59,47,.45);white-space:nowrap}
+.inspload{position:absolute;inset:0;display:grid;place-items:center;color:#9aa6b1;font-size:13px}
+.pipe{list-style:none;margin:0;padding:0;display:grid;gap:8px;align-content:start;counter-reset:s}
+.pipe li{position:relative;border:1px solid var(--rule);border-radius:10px;padding:9px 12px 9px 34px;opacity:.5;transition:opacity .4s,border-color .4s,background .4s,transform .4s}
+.pipe li::before{content:"";position:absolute;left:12px;top:13px;width:11px;height:11px;border-radius:50%;border:2px solid var(--mute)}
+.pipe li.act{opacity:1;border-color:#4cc3ff}.pipe li.act::before{border-color:#4cc3ff;animation:pp 1s infinite}
+.pipe li.done{opacity:1;border-color:rgba(80,200,120,.45);background:rgba(80,200,120,.06)}.pipe li.done::before{background:#50c878;border-color:#50c878}
+@keyframes pp{50%{box-shadow:0 0 0 6px rgba(76,195,255,.25)}}
+.pipe h5{margin:0;font:600 13.5px Inter,sans-serif}.pipe p{margin:4px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}.pipe p b{color:var(--ink)}
+.feat,.probs{display:grid;gap:3px;margin-top:7px}.feat div,.probs div{display:grid;grid-template-columns:110px 1fr 42px;gap:6px;align-items:center;font-size:11.5px}
+.feat i,.probs i{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}.feat b,.probs b{display:block;height:100%;background:#4cc3ff;border-radius:3px;transition:width .5s}
+.probs .win b{background:#50c878}.probs .win span{color:var(--ink);font-weight:600}.feat em,.probs em{font-style:normal;text-align:right}
+html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html.light .probs i{background:rgba(0,0,0,.08)}
+</style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -326,7 +349,7 @@ html.light #vizpanel:fullscreen{background:#eef2f7}
       <button id="fsbtn" class="chip fsb" type="button" data-tip="View the whole area">⛶ Full screen</button></div>
       <div class="stagewrap"><div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden><div class="ctl3"><label><input type="checkbox" id="ltel" checked> Telemetry</label><label><input type="checkbox" id="lpil" checked> Rx pillars</label><label><input type="checkbox" id="llab" checked> Labels</label><button id="v3reset" class="chip">Reset view</button></div>
         <div class="lab3" id="lab3"></div><div class="tip3" id="tip3"></div>
-        <div class="key3"><span><i style="background:#2b7fb8"></i>buried fiber, light pulses</span><span><i style="background:#ffb347"></i>Rx telemetry to SenseNet</span><span><i style="background:#50c878"></i>pillar = light lost at home</span><span><i style="background:#ff3b2f"></i>located fault</span><span>drag to orbit · scroll to zoom · click a home</span></div></div>
+        <div class="key3"><span><i style="background:#e8641c"></i>fiber cable (jacket) with glowing core</span><span><i style="background:#ffb347"></i>Rx telemetry to SenseNet</span><span><i style="background:#50c878"></i>pillar = light lost at home</span><span><i style="background:#ff3b2f"></i>located fault</span><span>drag to orbit · scroll to zoom · click a home</span></div></div>
       <div class="flash" id="flash"></div><div class="cptcard" id="cptcard" hidden></div><div class="modetag" id="modetag"></div><div class="toast" id="toast"></div></div><aside class="side"><div class="fnbox" id="fnbox"></div><div class="cnt" id="cnt"></div></aside></div>
       <div class="vs" id="vs"><div><span>Classic alarm (today)</span><b id="vsa">waiting</b></div><div><span>SenseNet</span><b id="vsb">waiting</b></div></div>
       <div class="legend">
@@ -344,8 +367,17 @@ html.light #vizpanel:fullscreen{background:#eef2f7}
       <p class="small">Simulated 24 h on one OLT port (32 ONTs, 4 branches), Rx sampled every 60 s, shown at 5-min steps. First 4 h are the learning period. Arrow keys step, space plays.</p>
     </section>
   </div>
-  <section class="panel anim"><h3>What is happening in the fiber <span class="tag" id="animtag">normal</span></h3>
-    <div class="fig" id="fibfig"><canvas id="fib"></canvas></div>
+  <section class="panel insp"><h3>Fault close-up: how it happened and what SenseNet did <span class="tag" id="animtag">normal</span></h3>
+    <div class="inspgrid">
+      <div class="inspview" id="inspview">
+        <div class="insptools"><label><input type="checkbox" id="xray" checked> X-ray layers</label><button class="chip" id="inspreset" type="button">Reset</button></div>
+        <div class="insplayers" id="insplayers"><span><i style="background:#f26b21"></i>Outer jacket</span><span><i style="background:#cde32e"></i>Aramid strength yarn</span><span><i style="background:#b9c0c8"></i>Tight buffer</span><span><i style="background:#3b8fd6"></i>Coating</span><span><i style="background:#bfefff"></i>Glass cladding + core (light)</span></div>
+        <div class="inspmeter" id="inspmeter"></div>
+        <div class="insplab" id="insplab"></div>
+        <div class="inspload" id="inspload">Loading fiber model…</div>
+      </div>
+      <ol class="pipe" id="pipe"></ol>
+    </div>
     <p class="small" id="animcap">Light travels from the OLT to the homes. Each home box reports how much light arrives.</p></section>
   <div class="strips">
     <section class="panel"><h3>Extra loss per branch (dB below its normal level)</h3><div class="fig" id="lossfig"><svg id="losssvg" role="img" aria-label="Extra loss per branch"></svg></div></section>
@@ -698,7 +730,7 @@ function tween(el, to){
 }
 function render(){ readouts(); drawRx(); drawLoss(); drawSig(); fx();
   const keep = S; if (MODE.healthy) S = D.scenarios.find(s => !s.truth.length) || S;
-  drawTree(); if (V3.on) upd3(); fnPanel(); counts(); S = keep; modeTag(); }
+  drawTree(); if (V3.on) upd3(); fnPanel(); counts(); updInsp(); S = keep; modeTag(); }
 
 function pick(i){
   S = D.scenarios[i];
@@ -837,7 +869,11 @@ function init3(){
   // fiber paths (buried, shown as glowing conduit just under the street)
   const y = .15, P3 = (x, z) => new THREE.Vector3(x, y, z);
   const seg = pts => { const c = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) c.add(new THREE.LineCurve3(pts[i-1], pts[i])); return c; };
-  const tubeOf = (curve, rad) => { const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad, 6), new THREE.MeshStandardMaterial({ color: 0x2b7fb8, emissive: 0x0b3350, roughness: .3 })); sc.add(m); return m; };
+  const jTex = cvs(256, 32, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#ff8a3d"); g.addColorStop(.5, "#e8641c"); g.addColorStop(1, "#a8430f"); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = "rgba(255,255,255,.55)"; x.font = "bold 13px monospace"; x.fillText("SM G.657A  ·  1310/1490 nm  ·", 4, 21); });
+  const tubeOf = (curve, rad) => { const len = curve.getLength(), t = jTex.clone(); t.needsUpdate = true; t.repeat.set(len/(rad*40), 1);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad, 10), new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, emissive: 0x000000, roughness: .5, transparent: true, opacity: .55, depthWrite: false }));
+    const core = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad*.32, 6), new THREE.MeshBasicMaterial({ color: 0x8fe3ff, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.userData.core = core; sc.add(core); sc.add(m); return m; };
   const feederC = seg([P3(0, CO.z), P3(0, SP.z)]);
   const brC = [...Array(nb)].map((_, b) => seg([P3(0, SP.z), P3(0, -10), P3(SX(b), -10), P3(SX(b), -6)]));
   const drC = [...Array(N)].map((_, j) => { const b = Math.floor(j/per), h = HP(j); return seg([P3(SX(b), -6), P3(SX(b), h.z), P3(h.x, h.z)]); });
@@ -918,7 +954,7 @@ function tick3(dt, T, cdt){
   if (V3.beacon) V3.beacon.visible = Math.sin(T*4) > 0;
   V3.house.forEach((H, j) => { const on = MODE.lens === "today" && st.cl && st.cl[j]; H.badge.visible = !!on; if (on){ H.badge.rotation.y = T*3; H.badge.position.y = H.hh + 3.2 + Math.sin(T*5 + j)*.3; } });
   // tubes
-  const setT = (m, bad) => { m.material.color.setHex(bad ? 0xff3b2f : 0x2b7fb8); m.material.emissive.setHex(bad ? 0x5a0f0a : 0x0b3350); m.material.emissiveIntensity = bad ? 1 + .6*Math.sin(T*6) : 1; };
+  const setT = (m, bad) => { m.material.emissive.setHex(bad ? 0x7a0d06 : 0x000000); m.material.emissiveIntensity = bad ? 1 + .6*Math.sin(T*6) : 1; const c = m.userData.core; c.material.color.setHex(bad ? (st.cut ? 0x3a0e0c : 0xff5a3a) : 0x8fe3ff); c.material.opacity = bad && st.cut ? .4 : .95; };
   setT(V3.feeder, red.has("feeder")); V3.br.forEach((m, b) => setT(m, red.has("feeder") || red.has("branch_"+b)));
   V3.dr.forEach((m, j) => setT(m, red.has("feeder") || red.has("branch_"+Math.floor(j/per)) || red.has("drop_"+j)));
   // beam + marker
@@ -1052,49 +1088,156 @@ function drawSig(){
     g += `<text x="${x0+8}" y="${y0+15}" style="font-size:11.5px;${on?'fill:'+col('--red')+';font-weight:700':''}">${esc(s.name)}</text>`; });
   svg.innerHTML = g;
 }
-/* ---- fiber animation ---- */
-const FA = { ph: 0, last: 0 };
-function fibState(){ const t = S.truth[0], h = tOf(k); if (!t || h < t.t_start_h || h > t.t_end_h + .1) return { kind: "normal", p: 0 };
-  return { kind: t.kind, p: Math.min(1, (h - t.t_start_h) / Math.max(.25, t.t_end_h - t.t_start_h)), seg: t.segment }; }
-function drawFib(now){
-  requestAnimationFrame(drawFib); if (cur !== "demo" || !S) return;
-  const c = $("fib"), W = c.clientWidth, H = c.clientHeight; if (!W) return; const dpr = devicePixelRatio || 1;
-  if (c.width !== W*dpr){ c.width = W*dpr; c.height = H*dpr; } const x = c.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0);
-  const dt = Math.max(0, Math.min(.05, (now - (FA.last||now))/1000)); FA.last = now; if (timer) FA.ph += dt; x.clearRect(0,0,W,H);
-  const st = fibState(), cy = H/2, xa = 70, xb = W - 70, ev = xa + (xb-xa)*.55;
-  const lab = { normal: "normal", step_dip: "bend: extra loss", cut: "fiber cut: no light", transient: "construction: short dip", slow_drift: "water ingress: slow fade", vibration: "tampering: vibration" }[st.kind];
-  const tag = $("animtag"); if (tag.textContent !== lab){ tag.textContent = lab; tag.className = "tag" + (st.kind === "normal" ? "" : " bad");
-    $("animcap").textContent = { normal: "Light travels from the OLT to the homes. Each home box reports how much light arrives.",
-      step_dip: "A tight bend lets light escape the core. Every home after the bend sees a steady drop of about 2 dB at the same moment.",
-      cut: "The fiber is broken. No light reaches the homes after the break, so they report loss of signal together.",
-      transient: "Digging shakes the cable and bends it briefly. Power dips for a few minutes, then recovers.",
-      slow_drift: "Water in a joint slowly increases loss over hours. Only one home is affected, so the change is small and gradual.",
-      vibration: "Someone handling the cable makes the power flicker quickly while it is touched." }[st.kind]; }
-  const fy = q => { let y = cy; if (st.kind === "vibration") y += Math.sin(q*.09 + FA.ph*28) * 6 * Math.exp(-(((q-ev)/60)**2));
-    if (st.kind === "transient") y += Math.sin(FA.ph*9) * 4 * Math.exp(-(((q-ev)/50)**2));
-    if (st.kind === "step_dip") y += 26 * Math.exp(-(((q-ev)/26)**2)); return y; };
-  const cut = st.kind === "cut", gap = cut ? 14 : 0;
-  // cladding + core
-  [[18,"rgba(120,140,170,.18)"],[7,"rgba(76,195,255,.25)"]].forEach(([w,cc]) => { x.strokeStyle = cc; x.lineWidth = w; x.lineCap = "round";
-    x.beginPath(); for (let q = xa; q <= (cut ? ev-gap : xb); q += 3) q === xa ? x.moveTo(q, fy(q)) : x.lineTo(q, fy(q)); x.stroke();
-    if (cut){ x.beginPath(); for (let q = ev+gap; q <= xb; q += 3) q === ev+gap ? x.moveTo(q, fy(q)) : x.lineTo(q, fy(q)); x.stroke(); } });
-  // pulses
-  const loss = { normal: 0, step_dip: .45, cut: 1, transient: .35*Math.abs(Math.sin(FA.ph*3)), slow_drift: .55*st.p, vibration: .3 + .3*Math.sin(FA.ph*25) }[st.kind];
-  for (let i = 0; i < 9; i++){ const q = xa + ((FA.ph*120 + i*(xb-xa)/9) % (xb-xa)); if (cut && q > ev-gap) continue;
-    const a = q > ev ? 1 - loss : 1; x.globalAlpha = Math.max(.05, a); const gr = x.createRadialGradient(q, fy(q), 0, q, fy(q), 14);
-    gr.addColorStop(0, "#bfefff"); gr.addColorStop(.4, "#4cc3ff"); gr.addColorStop(1, "rgba(76,195,255,0)"); x.fillStyle = gr; x.beginPath(); x.arc(q, fy(q), 14, 0, 7); x.fill(); }
-  x.globalAlpha = 1;
-  // leakage at event
-  if (st.kind === "step_dip" || st.kind === "transient" || st.kind === "slow_drift") for (let i = 0; i < 10; i++){ const a = (FA.ph*1.5 + i/10) % 1;
-    x.fillStyle = `rgba(255,${st.kind==="slow_drift"?180:90},70,${(1-a)*.7})`; x.beginPath(); x.arc(ev + (i-5)*4, fy(ev) + 6 + a*40*(i%2?1:-1), 2.2, 0, 7); x.fill(); }
-  if (cut){ x.fillStyle = "#ff3b2f"; x.font = "700 13px Inter"; x.textAlign = "center"; x.fillText("BREAK", ev, cy - 22); }
-  // ends
-  x.fillStyle = "#e6edf7"; x.fillRect(xa-56, cy-16, 48, 32); x.fillStyle = "#0c0f13"; x.font = "700 12px Inter"; x.textAlign = "center"; x.fillText("OLT", xa-32, cy+4);
-  const meter = Math.max(0, 1 - loss); x.fillStyle = "#ffb347"; x.fillRect(xb+8, cy-16, 48, 32); x.fillStyle = "#0c0f13"; x.fillText("ONT", xb+32, cy+4);
-  x.fillStyle = "rgba(255,255,255,.12)"; x.fillRect(xb+8, cy+22, 48, 6); x.fillStyle = meter > .6 ? "#50c878" : meter > .2 ? "#ffb347" : "#ff3b2f"; x.fillRect(xb+8, cy+22, 48*meter, 6);
-  x.fillStyle = col("--mute"); x.font = "12px Inter"; x.fillText("Rx level", xb+32, cy+44);
+/* ---- fault close-up: real fiber model + SenseNet pipeline ---- */
+const CAP = { normal: "Light travels from the OLT through the core to the home outlet. The ONT behind it reports how much light arrives, every minute.",
+  step_dip: "A tight bend lets light escape the core through the cladding. Every home after the bend loses about 2 dB at the same moment: below today's 3 dB alarm.",
+  cut: "The fiber is broken. No light reaches the homes after the break, so they all report loss of signal together.",
+  transient: "Road works press on the duct and squeeze the cable. Power dips for a few minutes, then recovers when the digger moves on.",
+  slow_drift: "Water seeps into a joint and slowly raises the loss over hours. Only one home is affected, so the change is small and gradual.",
+  vibration: "Someone handling the cable makes the light flicker quickly while it is touched, with no lasting loss." };
+const TAG = { normal: "normal", step_dip: "bend: light leaks out", cut: "fiber cut: no light", transient: "construction: cable squeezed", slow_drift: "water ingress: slow fade", vibration: "tampering: vibration" };
+const FNAME = { slope_db_h: "slope (dB/h)", alert_len_min: "duration (min)", level_db: "level drop (dB)", los_frac: "share dark (LOS)", fluct_db: "fluctuation (dB)" };
+const KNAME = { step_dip: "bend", cut: "cut", transient: "construction", slow_drift: "water ingress", vibration: "tampering" };
+const V4 = { st: { kind: "normal", p: 0 }, ready: false };
+function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function updInsp(){
+  const h = tOf(k), t = S.truth[0], a = S.alerts[0], per = D.onts_per_branch;
+  const on = t && h >= t.t_start_h && h <= t.t_end_h + .1;
+  V4.st = on ? { kind: t.kind, p: Math.min(1, (h - t.t_start_h)/Math.max(.25, t.t_end_h - t.t_start_h)) } : { kind: "normal", p: 0 };
+  const kind = V4.st.kind, tag = $("animtag");
+  if (tag.textContent !== TAG[kind]){ tag.textContent = TAG[kind]; tag.className = "tag" + (kind === "normal" ? "" : " bad"); $("animcap").textContent = CAP[kind]; }
+  // the home we look at: first home under the fault, else home 1
+  const j = t ? D.segOnts(t.segment)[0] : 0, rx = S.rx[j][k], base = baseOf(j), d = base - rx;
+  V4.loss = rx < -39 ? 1 : Math.max(0, Math.min(1, d/4)); V4.dark = rx < -39;
+  $("inspmeter").innerHTML = `<b>Home ${j+1}</b> ONT receives<br><big style="color:${rx < -39 ? "#ff3b2f" : d > 1 ? "#ffb347" : "#50c878"}">${rx < -39 ? "no light" : rx.toFixed(2) + " dBm"}</big><br>normal ${base.toFixed(2)} dBm · ${rx < -39 ? "LOS" : (d >= 0 ? "−" : "+") + Math.abs(d).toFixed(2) + " dB"}`;
+  // pipeline steps
+  const lens = MODE.lens === "today";
+  const st = (on1, txt, extra) => ({ on1, txt, extra });
+  let steps;
+  if (!t){ steps = [st(0,"1 · Every ONT reports Rx power","32 homes, every 60 s, over OMCI. Nothing unusual: residuals stay inside the noise."),st(0,"2 · Detect",""),st(0,"3 · Locate on the PON tree",""),st(0,"4 · ML names the fault type",""),st(0,"5 · One alert","")]; }
+  else {
+    const f = j => S.flags[j][k] === "1", segO = D.segOnts(t.segment), share = segO.filter(f).length/segO.length;
+    let zmax = 0; segO.forEach(q => zmax = Math.max(zmax, Math.abs(S.z[q][k])));
+    const s1 = h >= t.t_start_h ? 2 : 0, s2 = a && h >= a.t_start_h ? 2 : s1 ? 1 : 0, s3 = s2 === 2 ? 2 : 0, s4 = s3, s5 = s3;
+    const ml = a && a.ml;
+    let mlhtml = "";
+    if (ml){ const keys = Object.keys(FNAME), mx = { slope_db_h: 8, alert_len_min: 300, level_db: 6, los_frac: 1, fluct_db: 1 };
+      mlhtml = `<div class="feat">${keys.map(n => { const v = ml.features[n]; return `<div><span>${FNAME[n]}</span><i><b style="width:${Math.min(100, Math.abs(v)/mx[n]*100).toFixed(0)}%"></b></i><em>${(+v).toFixed(2)}</em></div>`; }).join("")}</div>
+        <div class="probs">${Object.entries(ml.probs).sort((x, y) => y[1] - x[1]).map(([c, p]) => `<div class="${c === ml.type ? "win" : ""}"><span>${KNAME[c]}</span><i><b style="width:${(p*100).toFixed(0)}%"></b></i><em>${(p*100).toFixed(0)}%</em></div>`).join("")}</div>`; }
+    steps = [
+      st(s1, "1 · Light changes at the homes", s1 ? `${segO.length} home${segO.length > 1 ? "s" : ""} under ${t.segment.replace("_"," ")} move together. Home ${j+1}: ${V4.dark ? "loss of signal" : "−" + Math.max(0, d).toFixed(2) + " dB"}.` : "Waiting for the event…"),
+      st(s2, "2 · Detect (baseline, z-score, CUSUM, LOS)", s2 === 2 ? `Max |z| on these homes now ${zmax.toFixed(0)}. Raised ${Math.round((a.t_start_h - t.t_start_h)*60)} min after onset.` : s2 ? "CUSUM is building up evidence…" : ""),
+      st(lens ? 0 : s3, "3 · Locate on the PON tree", lens ? "Today's NMS stops at per-home alarms: no location." : s3 ? `f(${t.segment.replace("_"," ")}) = ${(share*100).toFixed(0)}% of its homes anomalous (≥80%) → blame <b>${a.segment.replace("_"," ")}</b>, fold child alarms into one.` : ""),
+      st(lens ? 0 : s4, "4 · ML names the fault type", lens ? "Not available today." : s4 && ml ? `Gradient-boosting model reads 14 alert features → <b>${KNAME[ml.type]}</b> (${(ml.probs[ml.type]*100).toFixed(0)}%).${mlhtml}` : ""),
+      st(lens ? 0 : s5, "5 · One alert to the NOC", lens ? `Today: ${S.baseline_alarm_times_h.filter(x => x <= h).length} separate per-home alarms.` : s5 ? `${esc(a.label)} on ${a.segment.replace("_"," ")} · ${a.onts.length} homes · ${esc(a.action)}` : "")
+    ];
+  }
+  $("pipe").innerHTML = steps.map(s => `<li class="${s.on1 === 2 ? "done" : s.on1 ? "act" : ""}"><h5>${s.txt}</h5>${s.extra ? `<p>${s.extra}</p>` : ""}</li>`).join("");
+  if (!V4.init && cur === "demo") initInsp();
 }
-requestAnimationFrame(drawFib);
+async function initInsp(){
+  V4.init = true;
+  try { if (!THREE.GLTFLoader) await loadScript("gltf-loader.js"); if (!window.FIBER_GLB) await loadScript("fiber-cable.js"); if (!window.OUTLET) await loadScript("outlet.js"); }
+  catch (e){ $("inspload").textContent = "Could not load the fiber model."; return; }
+  const el = $("inspview"), r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.outputEncoding = THREE.sRGBEncoding;
+  el.prepend(r.domElement); const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 2, .05, 200);
+  sc.add(new THREE.HemisphereLight(0xdfe9ff, 0x20242c, 1.1)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(3, 6, 5); sc.add(dl);
+  const rim = new THREE.DirectionalLight(0x4cc3ff, .6); rim.position.set(-6, 2, -4); sc.add(rim);
+  const world = new THREE.Group(); sc.add(world);
+  const bin = Uint8Array.from(atob(FIBER_GLB), c => c.charCodeAt(0)).buffer;
+  const gltf = await new Promise((ok, no) => new THREE.GLTFLoader().parse(bin, "", ok, no));
+  let mesh = null; gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  gltf.scene.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gltf.scene), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3());
+  const L = 10, s = L/sz.x; const holder = new THREE.Group(); holder.scale.setScalar(s); holder.position.copy(ctr).multiplyScalar(-s); holder.add(gltf.scene); world.add(holder);
+  // displacement in world units (cable axis = x, from -5 to 5); same function used for the glowing core and pulses
+  const U = { uK: { value: 0 }, uP: { value: 0 }, uT: { value: 0 }, uX: { value: .5 } };
+  const toLocal = new THREE.Matrix4().copy(mesh.matrixWorld).premultiply(holder.matrixWorld.clone()).invert ? null : null;
+  const mat = mesh.material; mat.transparent = true; mat.depthWrite = true;
+  const M = new THREE.Matrix4(); holder.updateMatrixWorld(true); M.copy(mesh.matrixWorld); const Mi = M.clone().invert();
+  U.uM = { value: M }; U.uMi = { value: Mi };
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uK,uP,uT,uX; uniform mat4 uM,uMi; varying float vCU;\n" + DISP_GLSL).replace("#include <begin_vertex>", "#include <begin_vertex>\n vec4 wp = uM*vec4(transformed,1.0); vCU = (wp.x + 5.0)/10.0; wp.xyz = disp(wp.xyz); transformed = (uMi*wp).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uK,uP; varying float vCU;").replace("#include <dithering_fragment>", "#include <dithering_fragment>\n if (uK > 1.5 && uK < 2.5 && abs(vCU - .5) < .03) discard;\n if (uK > 4.5 && uK < 5.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.25,.55,1.), .55*uP);"); };
+  mat.needsUpdate = true;
+  // glowing core + light pulses
+  const coreGeo = new THREE.CylinderGeometry(.045, .045, 1, 8, 1, true); coreGeo.rotateZ(Math.PI/2);
+  const NSEG = 60, cores = []; for (let i = 0; i < NSEG; i++){ const m = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0x8fe3ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); world.add(m); cores.push(m); }
+  const dot = document.createElement("canvas"); dot.width = dot.height = 64; { const c = dot.getContext("2d"), g = c.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,"#fff"); g.addColorStop(.3,"rgba(160,230,255,.8)"); g.addColorStop(1,"rgba(76,195,255,0)"); c.fillStyle = g; c.fillRect(0,0,64,64); }
+  const spr = c => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); world.add(m); return m; };
+  const pul = [...Array(14)].map((_, i) => ({ m: spr(0xbfefff), u: i/14 })), leak = [...Array(26)].map(() => ({ m: spr(0xff8a4a), t: Math.random(), a: Math.random()*6.28 }));
+  const drops = [...Array(30)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 8), new THREE.MeshStandardMaterial({ color: 0x5ab4ff, transparent: true, opacity: .8, roughness: .1 })); world.add(m); return { m, a: Math.random()*6.28, x: (Math.random() - .5)*1.2, y: Math.random() }; });
+  const sparks = [...Array(30)].map(() => ({ m: spr(0xffd27a), v: new THREE.Vector3(), t: Math.random() }));
+  // digger bucket (construction) and hand (tampering)
+  const bucket = new THREE.Mesh(new THREE.BoxGeometry(1.4, .5, 1.2), new THREE.MeshStandardMaterial({ color: 0xf2b134, metalness: .3, roughness: .5 })); world.add(bucket);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(.35, 16, 12), new THREE.MeshStandardMaterial({ color: 0xe0b48a, roughness: .7 })); hand.scale.set(1.3, .7, 1); world.add(hand);
+  // OLT end and the home outlet (user's model)
+  const olt = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 1.4), new THREE.MeshStandardMaterial({ color: 0xe6edf7, roughness: .4 })); olt.position.set(-5.9, 0, 0); world.add(olt);
+  const ol = new THREE.Mesh(new THREE.PlaneGeometry(.9, .3), new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement("canvas"); c.width = 128; c.height = 44; const x = c.getContext("2d"); x.fillStyle = "#0b1220"; x.fillRect(0,0,128,44); x.fillStyle = "#4cc3ff"; x.font = "bold 30px Inter,sans-serif"; x.textAlign = "center"; x.fillText("OLT", 64, 33); return new THREE.CanvasTexture(c); })() })); ol.position.set(-5.9, .35, .71); world.add(ol);
+  { const O = OUTLET, p = new Int16Array(Uint8Array.from(atob(O.p), c => c.charCodeAt(0)).buffer), ix = new Uint16Array(Uint8Array.from(atob(O.i), c => c.charCodeAt(0)).buffer);
+    const pos = new Float32Array(p.length); for (let i = 0; i < p.length; i++){ const a = i % 3; pos[i] = O.lo[a] + (p[i] + 32768)*O.sc[a]; }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    O.g.forEach((q, i) => g.addGroup(q[1], q[2], i)); g.computeVertexNormals(); g.computeBoundingBox();
+    const mats = [0xf2f3f5, 0xdfe2e7, 0x3a3f47, 0x2b7fb8].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: 0, side: THREE.DoubleSide }));
+    const o = new THREE.Mesh(g, mats), b = g.boundingBox, h = b.max.y - b.min.y, sc2 = 2.4/h; o.scale.setScalar(sc2);
+    o.position.set(5.6 - b.max.x*sc2, -(b.min.y + b.max.y)/2*sc2, -(b.min.z + b.max.z)/2*sc2); o.rotation.y = 0;
+    const og = new THREE.Group(); og.add(o); og.position.x = 0; og.rotation.y = Math.PI; og.position.x = 11.4; world.add(og); V4.outlet = og; }
+  // camera orbit
+  const cs = { th: -.5, ph: 1.2, R: 15 }; let drag = null;
+  r.domElement.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; r.domElement.setPointerCapture(e.pointerId); });
+  r.domElement.addEventListener("pointerup", () => drag = null);
+  r.domElement.addEventListener("pointermove", e => { if (!drag) return; cs.th -= (e.clientX - drag[0])*.008; cs.ph = Math.max(.3, Math.min(2.8, cs.ph - (e.clientY - drag[1])*.006)); drag = [e.clientX, e.clientY]; });
+  r.domElement.addEventListener("wheel", e => { e.preventDefault(); cs.R = Math.max(5, Math.min(30, cs.R*(1 + e.deltaY*.001))); }, { passive: false });
+  $("inspreset").onclick = () => Object.assign(cs, { th: -.5, ph: 1.2, R: 15 });
+  $("xray").onchange = e => { mat.opacity = e.target.checked ? .42 : 1; mat.depthWrite = !e.target.checked; };
+  mat.opacity = .42; mat.depthWrite = false;
+  const KIND = { normal: 0, step_dip: 1, cut: 2, transient: 3, slow_drift: 5, vibration: 4 };
+  const size = () => { const w = el.clientWidth, h = el.clientHeight; if (!w) return; r.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); };
+  new ResizeObserver(size).observe(el); size(); $("inspload").remove();
+  let last = performance.now(), simT = 0, pathPt = new THREE.Vector3();
+  (function loop(now){ requestAnimationFrame(loop); if (cur !== "demo") return;
+    const dt = Math.max(0, Math.min(.05, (now - last)/1000)); last = now; const sd = timer ? dt : 0; simT += sd;
+    const st = V4.st, K = KIND[st.kind]; U.uK.value = K; U.uP.value = st.p; U.uT.value = simT;
+    const P = (u, out) => out.set(-5 + 10*u, 0, 0).copy(dispJS(out, K, st.p, simT));
+    // core segments follow the deformed axis
+    for (let i = 0; i < NSEG; i++){ const u0 = i/NSEG, u1 = (i + 1)/NSEG, a = P(u0, new THREE.Vector3()), b = P(u1, new THREE.Vector3()), m = cores[i];
+      m.position.copy(a).add(b).multiplyScalar(.5); const d = b.clone().sub(a); m.scale.set(d.length(), 1, 1); m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize());
+      const after = u0 > .5, lossHere = after ? V4.loss : 0; m.visible = !(K === 2 && Math.abs(u0 - .5) < .02);
+      m.material.color.setHex(K === 2 && after ? 0x331111 : after && lossHere > .25 ? 0xffb347 : 0x8fe3ff); m.material.opacity = .9*(1 - .8*lossHere); }
+    pul.forEach(q => { q.u += sd*.18; if (q.u > 1) q.u -= 1; P(q.u, q.m.position); const after = q.u > .5;
+      const vis = !(K === 2 && after); q.m.visible = vis; const s = .55*(after ? 1 - .75*V4.loss : 1); q.m.scale.set(s, s, s); });
+    const ev = P(.5, new THREE.Vector3());
+    leak.forEach(q => { const on = K === 1 || (K === 3 && Math.sin(simT*1.6) > 0) || K === 5; q.m.visible = on; if (!on) return; q.t += sd*.8; if (q.t > 1){ q.t = 0; q.a = Math.random()*6.28; }
+      q.m.position.set(ev.x + (Math.random() - .5)*.1, ev.y + Math.cos(q.a)*q.t*2.2, ev.z + Math.sin(q.a)*q.t*2.2); q.m.material.opacity = 1 - q.t; const s = .35*(1 - q.t*.5); q.m.scale.set(s, s, s); });
+    sparks.forEach(q => { q.m.visible = K === 2; if (K !== 2) return; q.t += sd*1.5; if (q.t > 1){ q.t = 0; q.v.set((Math.random() - .5)*3, 2 + Math.random()*2.5, (Math.random() - .5)*3); }
+      q.m.position.set(ev.x + q.v.x*q.t, ev.y + q.v.y*q.t - 4*q.t*q.t, ev.z + q.v.z*q.t); const s = .25*(1 - q.t); q.m.scale.set(s, s, s); });
+    drops.forEach((q, i) => { const on = K === 5 && i/drops.length < st.p + .15; q.m.visible = on; if (!on) return; q.m.position.set(ev.x + q.x*2, ev.y - .7 + Math.sin(q.a)*.55 - ((simT*.3 + q.y) % 1)*.3, ev.z + Math.cos(q.a)*.55); });
+    bucket.visible = K === 3; if (K === 3){ const press = Math.max(0, Math.sin(simT*1.6)); bucket.position.set(ev.x, ev.y + 1.9 - press*.75, ev.z); bucket.rotation.z = .15*Math.sin(simT*.8); }
+    hand.visible = K === 4; if (K === 4) hand.position.set(ev.x + Math.sin(simT*30)*.06, ev.y + .75 + Math.sin(simT*24)*.06, ev.z);
+    world.position.x = -0.8;
+    cam.position.set(cs.R*Math.sin(cs.ph)*Math.sin(cs.th), cs.R*Math.cos(cs.ph), cs.R*Math.sin(cs.ph)*Math.cos(cs.th)); cam.lookAt(0, 0, 0);
+    r.render(sc, cam);
+    // label at the fault
+    const lab = $("insplab"); if (K){ const v = ev.clone().add(world.position).add(new THREE.Vector3(0, 1.6, 0)).project(cam); lab.style.display = "block";
+      lab.style.transform = `translate(${(v.x + 1)/2*el.clientWidth}px,${(1 - v.y)/2*el.clientHeight}px) translate(-50%,-100%)`; lab.textContent = TAG[st.kind]; } else lab.style.display = "none";
+  })(last);
+  V4.ready = true;
+}
+const DISP_GLSL = `
+vec3 disp(vec3 p){
+  float u = (p.x + 5.0)/10.0, d = u - uX;
+  if (uK > .5 && uK < 1.5) p.y += 1.1*exp(-d*d/0.004);                       // bend: tight kink
+  if (uK > 1.5 && uK < 2.5){ if (d > 0.0){ p.x += .9; p.y -= .35; p.z += .2; } else { p.x -= .15; } } // cut: two ends pulled apart
+  if (uK > 2.5 && uK < 3.5){ float pr = max(0.0, sin(uT*1.6)); p.y -= .35*pr*exp(-d*d/0.006); p.z *= 1.0 + .5*pr*exp(-d*d/0.006); } // squeezed by digger
+  if (uK > 3.5 && uK < 4.5) p.y += .14*sin(p.x*7.0 + uT*40.0)*exp(-d*d/0.01);  // vibration while handled
+  return p;
+}`;
+function dispJS(p, K, P, T){ const u = (p.x + 5)/10, d = u - .5, q = p.clone();
+  if (K === 1) q.y += 1.1*Math.exp(-d*d/.004);
+  if (K === 2){ if (d > 0){ q.x += .9; q.y -= .35; q.z += .2; } else q.x -= .15; }
+  if (K === 3){ const pr = Math.max(0, Math.sin(T*1.6)); q.y -= .35*pr*Math.exp(-d*d/.006); }
+  if (K === 4) q.y += .14*Math.sin(q.x*7 + T*40)*Math.exp(-d*d/.01);
+  return q; }
+
 
 const ro = new ResizeObserver(() => S && render());
 ["tree","rxfig","lossfig","sigfig"].forEach(id => ro.observe($(id)));

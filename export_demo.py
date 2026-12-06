@@ -47,6 +47,20 @@ def export(path="web/data.json"):
     out_all = {"n_branches": cfg.n_branches, "onts_per_branch": cfg.onts_per_branch,
                "step_min": STEP * cfg.sample_interval_s / 60, "warmup_h": cfg.warmup_h,
                "threshold_db": cfg.baseline_drop_db, "scenarios": []}
+    clf = None
+    if os.path.exists("models/event_clf.joblib"):
+        import joblib
+        from ml import features as ml_features
+        clf = joblib.load("models/event_clf.joblib")["model"]
+
+    def ml_out(a, det):
+        if clf is None:
+            return None
+        from ml import FEATURES
+        f = ml_features(a, det, cfg); p = clf.predict_proba([f])[0]
+        return {"type": str(clf.classes_[p.argmax()]), "probs": {str(c): round(float(v), 3) for c, v in zip(clf.classes_, p)},
+                "features": {n: round(float(v), 3) for n, v in zip(FEATURES, f)}}
+
     for sid, name, desc, events in SCENARIOS:
         o = run(cfg, events)
         rx = block(o["rx"], "mean")
@@ -63,7 +77,8 @@ def export(path="web/data.json"):
             "alerts": [{"id": a["alert_id"], "segment": a["segment"], "level": a["level"], "type": a["type"],
                         "label": a["label"], "confidence": a["confidence"], "t_start_h": a["t_start_s"] / H,
                         "t_last_h": a["t_last_s"] / H, "onts": a["onts"], "n_flagged": len(a["flagged_onts"]),
-                        "severity": severity(a), "action": ACTION[a["type"]].format(seg=a["segment"])}
+                        "severity": severity(a), "action": ACTION[a["type"]].format(seg=a["segment"]),
+                        "ml": ml_out(a, o["det"])}
                        for a in o["alerts"]],
             "baseline_alarm_times_h": [round(x, 3) for x in base_times],
             "rx": [[round(float(v), 2) for v in row] for row in rx.T],        # per ONT
