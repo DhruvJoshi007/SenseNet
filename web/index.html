@@ -261,6 +261,7 @@ html.light .tabs button[aria-pressed=true]{background:#0f1722!important;color:#f
 .key3{color:#b8c2cf!important}
 html.light #vizpanel:fullscreen{background:#eef2f7}
 </style>
+<style>body:not(.playing) #treesvg .hot,body:not(.playing) #treesvg .flow{animation-play-state:paused}</style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -710,11 +711,12 @@ function pick(i){
   k = Math.round(showH*60/D.step_min) - 1;
   stop(); render();
 }
-function stop(){ clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+function stop(){ clearInterval(timer); timer = null; $("play").textContent = "Play"; document.body.classList.remove("playing"); if (S && D && ready) render(); }
 const W0 = () => Math.round(D.warmup_h*60/D.step_min);
 function start(){
   if (k >= 287) k = W0();
   $("play").textContent = "Pause";
+  document.body.classList.add("playing");
   timer = setInterval(() => { k++; if (k >= 287){ if ($("loop").getAttribute("aria-pressed") === "true") k = W0(); else { k = 287; stop(); } } render(); }, +$("speed").value);
 }
 $("play").addEventListener("click", () => timer ? stop() : start());
@@ -881,17 +883,17 @@ function init3(){
   new ResizeObserver(() => { const w = el.clientWidth, hh = el.clientHeight; if (!w) return; r.setSize(w, hh); cam.aspect = w/hh; cam.updateProjectionMatrix(); }).observe(el);
   Object.assign(V3, { r, sc, cam, cs, place, HP, CAB, SX, SP, CO, feederC, brC, drC, core, ico, ring, beam, mark, hz, burst: 0 });
   let last = performance.now();
-  (function loop(now){ requestAnimationFrame(loop); if (!V3.on || cur !== "demo") return; const dt = Math.max(0, Math.min(.05, (now-last)/1000)); last = now; tick3(dt, now/1000); })(last);
+  (function loop(now){ requestAnimationFrame(loop); if (!V3.on || cur !== "demo") return; const dt = Math.max(0, Math.min(.05, (now-last)/1000)); last = now; const sd = timer ? dt : 0; V3.simT = (V3.simT || 0) + sd; tick3(sd, V3.simT, dt); })(last);
 }
 function faultPos(a){ const per = D.onts_per_branch;
   if (a.level === "feeder") return new THREE.Vector3(0, 0, (V3.CO.z + V3.SP.z)/2);
   if (a.level === "branch"){ const b = +a.segment.split("_")[1]; return new THREE.Vector3(V3.SX(b)*.6, 0, -10); }
   const j = +a.segment.split("_")[1], h = V3.HP(j); return new THREE.Vector3((V3.SX(Math.floor(j/per)) + h.x)/2, 0, h.z); }
-function tick3(dt, T){
+function tick3(dt, T, cdt){
   const per = D.onts_per_branch, N = D.n_branches*per, st = V3.st || {}, red = st.red || new Set(), cs = V3.cs, L = V3.layers, spd = timer ? 1 : .45;
   // camera ease
-  cs.tgt.lerp(cs.want, Math.min(1, dt*2.5)); cs.R += (cs.wantR - cs.R) * Math.min(1, dt*2.5); if (V3.follow && !timer) cs.th += dt*.04;
-  V3.place(); if (V3.burst > 0){ V3.cam.position.x += Math.sin(T*70)*V3.burst*.6; V3.burst = Math.max(0, V3.burst - dt*1.2); }
+  cs.tgt.lerp(cs.want, Math.min(1, cdt*2.5)); cs.R += (cs.wantR - cs.R) * Math.min(1, cdt*2.5);
+  V3.place(); if (V3.burst > 0){ V3.cam.position.x += Math.sin(T*70)*V3.burst*.6; V3.burst = Math.max(0, V3.burst - cdt*1.2); }
   V3.ico.rotation.y += dt*.6; V3.ico.rotation.x += dt*.25; V3.ring.rotation.z += dt*.4; V3.ico.material.color.setHex(st.alert ? 0xff3b2f : 0x4cc3ff);
   const dead = j => { const b = Math.floor(j/per); return st.cut && (red.has("feeder") || red.has("branch_"+b) || red.has("drop_"+j)); };
   // light pulses
@@ -909,7 +911,7 @@ function tick3(dt, T){
     q.m.material.color.setHex(S.flags[q.j][k] === "1" ? 0xff7a5a : 0xffb347); q.m.material.opacity = 1 - u*.6; });
   // Rx pillars + house tint
   for (let j = 0; j < N; j++){ const P = V3.pil[j], H = V3.house[j], v = st.rx ? st.rx[j] : 0;
-    P.visible = L.pil; const hgt = Math.max(.25, v*1.3); P.scale.y += (hgt - P.scale.y)*Math.min(1, dt*6); P.position.y = H.hh + 2.2 + P.scale.y/2;
+    P.visible = L.pil; const hgt = Math.max(.25, v*1.3); P.scale.y += (hgt - P.scale.y)*Math.min(1, cdt*6); P.position.y = H.hh + 2.2 + P.scale.y/2;
     P.material.color.setHex(st.los && st.los[j] ? 0x8b1a12 : v > 1.5 ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878);
     const sel = V3.sel === j || V3.hov === j; H.body.material.emissive.setHex(sel ? 0x334466 : 0x000000);
     H.win.color.setHex(st.los && st.los[j] ? 0x222833 : 0xffd27a); H.ont.material.emissive.setHex(st.los && st.los[j] ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878); H.ont.material.emissiveIntensity = .5 + .5*Math.abs(Math.sin(T*3 + j)); }
@@ -1058,7 +1060,7 @@ function drawFib(now){
   requestAnimationFrame(drawFib); if (cur !== "demo" || !S) return;
   const c = $("fib"), W = c.clientWidth, H = c.clientHeight; if (!W) return; const dpr = devicePixelRatio || 1;
   if (c.width !== W*dpr){ c.width = W*dpr; c.height = H*dpr; } const x = c.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0);
-  const dt = Math.max(0, Math.min(.05, (now - (FA.last||now))/1000)); FA.last = now; FA.ph += dt; x.clearRect(0,0,W,H);
+  const dt = Math.max(0, Math.min(.05, (now - (FA.last||now))/1000)); FA.last = now; if (timer) FA.ph += dt; x.clearRect(0,0,W,H);
   const st = fibState(), cy = H/2, xa = 70, xb = W - 70, ev = xa + (xb-xa)*.55;
   const lab = { normal: "normal", step_dip: "bend: extra loss", cut: "fiber cut: no light", transient: "construction: short dip", slow_drift: "water ingress: slow fade", vibration: "tampering: vibration" }[st.kind];
   const tag = $("animtag"); if (tag.textContent !== lab){ tag.textContent = lab; tag.className = "tag" + (st.kind === "normal" ? "" : " bad");
