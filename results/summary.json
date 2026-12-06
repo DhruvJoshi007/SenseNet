@@ -1,0 +1,20 @@
+{
+  "trials_per_cell":100,
+  "detection_rate":0.9993333333,
+  "median_delay_min":2.789568623,
+  "segment_exact_acc_given_detected":0.9886591061,
+  "level_acc_given_detected":0.9886591061,
+  "type_acc_given_detected":0.9566377585,
+  "false_alerts_per_day":0.03,
+  "base_false_alarms_per_day":0.0,
+  "sensenet_alerts_per_event":1.194,
+  "base_alarms_per_event":7.8806666667,
+  "base_detection_rate":0.52,
+  "base_loc_acc":0.174,
+  "smallest_dip_90pct_by_interval_s":{
+    "1":0.2,
+    "10":0.2,
+    "60":0.2,
+    "300":0.3
+  }
+}

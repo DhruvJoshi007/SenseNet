@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SenseNet PON demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a network-operations console for Nokia judges, one night-shift visual world
+   IDEA the NOC wall screen: fiber plant glowing in the dark, alarms in red, readouts in white
+   PICTURE live PON tree on the demo page; behind every page a 3D fiber web that follows the pointer and flares red on faults
+   COLOUR deep graphite fixed palette, white ink, alarm red, sub-alarm amber, fiber cyan-blue
+   TYPE Inter Tight 700/800 display + Inter text
+   LAYOUT sticky top nav; pages swap with a slide-fade; demo: tree 60% left, readouts 40% right; phone stacks */
+:root{color-scheme:dark;--bg:#0c0f13;--panel:rgba(22,27,33,.82);--solid:#161b21;--ink:#eef2f5;--mute:#9aa6b1;--rule:#2b333c;--red:#ff3b2f;--amber:#f3a83b;--ok:#6f7d89;--blue:#5aa9ff;--glow:0 0 0 1px rgba(255,255,255,.04),0 18px 40px rgba(0,0,0,.35)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85;background:radial-gradient(1200px 700px at 70% 20%,#14243a 0,transparent 60%),radial-gradient(900px 600px at 10% 90%,#1a1420 0,transparent 60%)}
+#bg canvas{width:100%;height:100%;display:block}
+.app{position:relative;z-index:1}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5.6vw,68px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,38px);font-weight:700;margin-bottom:14px;text-wrap:balance}
+h3{font-size:19px}
+nav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:10px max(4vw,16px);background:rgba(12,15,19,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--rule);overflow-x:auto}
+nav .brand{font:800 20px "Inter Tight",sans-serif;margin-right:auto;display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;flex:none}
+nav .brand i{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red)}
+nav a.nl{flex:none;color:var(--mute);text-decoration:none;font-weight:500;padding:10px 12px;border-radius:6px;min-height:44px;display:flex;align-items:center;transition:color .2s,background .2s}
+nav a.nl:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+nav a.nl[aria-current=page]{color:var(--ink);background:rgba(255,255,255,.1)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.page{display:none}
+.page.on{display:block;animation:pin .5s cubic-bezier(.2,.7,.2,1) both}
+.page.off{display:block;animation:pout .22s ease both;position:absolute;left:0;right:0;pointer-events:none}
+@keyframes pin{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pout{to{opacity:0;transform:translateY(-10px)}}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:62ch;color:var(--mute);font-size:18px;margin:16px 0 0}
+.hero{min-height:calc(100svh - 66px);display:grid;align-content:center}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:8px;font:600 16px Inter,sans-serif;text-decoration:none;border:1px solid var(--rule);color:var(--ink);background:var(--panel);cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-2px);border-color:#4a5561}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 8px 28px rgba(255,59,47,.35)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-top:44px;max-width:900px}
+.kpis div,.figs div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;backdrop-filter:blur(6px)}
+.kpis b,.figs b{display:block;font:800 clamp(30px,3.4vw,42px)/1.05 "Inter Tight",sans-serif;white-space:nowrap}
+.kpis span,.figs span{font-size:14px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;box-shadow:var(--glow);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:16px 0 0;scroll-snap-type:x proximity}
+.tabs button{flex:none;font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.tabs button:hover{transform:translateY(-1px);border-color:#4a5561}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#0c0f13;border-color:var(--ink)}
+.console{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin-top:14px}
+.swap{transition:opacity .25s ease,transform .25s ease}
+.swap.fade{opacity:0;transform:translateY(6px)}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#tree{min-height:380px}
+svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#161b21;stroke-width:4px}
+svg line,svg path{transition:stroke .35s,stroke-width .35s}
+.desc{margin:0 0 10px;color:var(--mute)}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ro{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;background:rgba(0,0,0,.18)}
+.ro b{display:block;font:800 clamp(40px,5vw,60px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.ro span{font-size:14px;color:var(--mute)}
+.ro.today b{color:var(--red);text-shadow:0 0 24px rgba(255,59,47,.45)}
+.alert{margin-top:12px;border-left:5px solid var(--red);background:rgba(255,59,47,.09);padding:12px 14px;border-radius:6px;transition:background .3s,border-color .3s}
+.alert.quiet{border-color:var(--ok);background:transparent}
+.alert.pop{animation:pop .45s ease}
+@keyframes pop{0%{box-shadow:0 0 0 0 rgba(255,59,47,.6)}100%{box-shadow:0 0 0 14px rgba(255,59,47,0)}}
+.alert h3{font-size:19px;margin-bottom:6px}
+.alert dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:6px 0 0;font-size:15px}
+.alert dt{color:var(--mute)}.alert dd{margin:0}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:14px}
+.ctl button{min-width:88px;min-height:44px;font:600 15px Inter,sans-serif;border-radius:8px;border:0;background:var(--ink);color:#0c0f13;cursor:pointer}
+.ctl input{flex:1;accent-color:var(--red);height:44px}
+.clock{font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.strips{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.strips h3{font-size:17px;margin-bottom:8px}
+#rxfig,#hmfig{min-height:220px}
+.small{font-size:14px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0;margin:20px 0 0;list-style:none;counter-reset:s}
+.steps li{position:relative;padding-top:48px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;top:14px;left:16px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:700 14px/26px Inter;text-align:center}
+.steps b{display:block;font-family:"Inter Tight",sans-serif;font-size:18px;margin-bottom:6px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-bottom:14px}
+ul.lim{margin:0;padding-left:20px}ul.lim li{margin-bottom:8px}
+.rule-tbl td:first-child{font-weight:600}
+code{font-size:14px;background:rgba(255,255,255,.07);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:14px;padding:24px max(4vw,16px) 40px;text-align:left}
+.rec{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+.toc{position:sticky;top:84px;display:grid;gap:2px;font-size:15px}
+.toc a{color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:6px;border-left:2px solid var(--rule)}
+.toc a:hover{color:var(--ink);border-color:var(--red);background:rgba(255,255,255,.04)}
+.rec article{display:grid;gap:14px}
+.rec section{scroll-margin-top:84px}
+.rec h3{font-size:22px;margin-bottom:10px}
+.rec p{margin:0 0 10px;max-width:72ch}
+.rec ol,.rec ul{margin:0 0 6px;padding-left:20px;max-width:72ch}.rec li{margin-bottom:6px}
+.tl{list-style:none;padding:0;margin:0;border-left:2px solid var(--rule)}
+.tl li{padding:0 0 12px 16px;position:relative}.tl li::before{content:"";position:absolute;left:-6px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.tl b{display:block}
+@media(max-width:900px){.rec{grid-template-columns:minmax(0,1fr)}.toc{position:static;grid-auto-flow:column;overflow-x:auto}.toc a{white-space:nowrap;border-left:0;border-bottom:2px solid var(--rule)}}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:900px){.console,.split{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.strips{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}#tree{min-height:300px}table{font-size:13px}th,td{padding:6px 4px}.hero{min-height:auto;padding-top:40px}}
+@media(prefers-reduced-motion:reduce){*,.page.on,.alert.pop{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+<style>.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}.grid2 .wide{grid-column:1/-1}
+.mt{width:100%;border-collapse:collapse;font-size:14px}.mt td,.mt th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+.bar{display:inline-block;width:90px;height:7px;background:rgba(255,255,255,.08);border-radius:4px;margin-right:8px;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:#4cc3ff;border-radius:4px;transform-origin:left;animation:grow 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes grow{from{transform:scaleX(0)}}.code{font-size:12.5px;overflow:auto;background:rgba(0,0,0,.35);padding:12px;border-radius:8px}
+.page.on .panel{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}.page.on .panel:nth-child(2){animation-delay:.06s}.page.on .panel:nth-child(3){animation-delay:.12s}.page.on .panel:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}@media (prefers-reduced-motion:reduce){.bar i,.page.on .panel{animation:none}}</style>
+<style>
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}.dhead .tabs{flex-wrap:wrap;overflow:visible}.dhead h2{font-size:clamp(26px,3vw,40px)}@media(max-width:900px){.dhead{grid-template-columns:1fr}}
+.dock{position:sticky;top:64px;z-index:5;min-width:320px;background:rgba(16,22,32,.82);backdrop-filter:blur(10px);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dockrow{display:flex;align-items:center;gap:8px}.dock input{width:100%;accent-color:var(--red);margin:6px 0}
+.dock #play{min-width:84px;min-height:40px;font:600 15px Inter,sans-serif;border-radius:8px;border:0;background:var(--ink);color:#0c0f13;cursor:pointer}
+.ib,.chip{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;font:500 13px Inter,sans-serif}
+.ib:hover,.chip:hover{border-color:var(--ink)}.chip[aria-pressed=true]{background:var(--ink);color:#0c0f13}
+.dock .clock{margin-left:auto;font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.small2{font-size:13px;color:var(--mute)}.small2 select{background:#0c0f13;color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:3px}
+.anim{margin-top:14px}#fibfig{height:190px!important;min-height:0!important}#fib{width:100%;height:100%;display:block}
+.tag{font:600 12px Inter,sans-serif;padding:2px 8px;border-radius:99px;background:rgba(80,200,120,.18);color:var(--ok);margin-left:8px;vertical-align:middle;transition:background .3s,color .3s}
+.tag.bad{background:rgba(255,59,47,.18);color:var(--red)}
+#lossfig,#sigfig{height:220px}#losssvg,#sigsvg{width:100%;height:100%}
+.strips{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))!important}
+</style>
+<style>
+[hidden]{display:none!important}
+.vtog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.vtog button{background:transparent;color:var(--mute);border:0;padding:6px 16px;font:600 13px Inter,sans-serif;cursor:pointer}
+.vtog button[aria-pressed=true]{background:var(--ink);color:#0c0f13}
+.stage{position:relative}#tree3{height:420px;border-radius:8px;overflow:hidden;cursor:grab}
+.flash{position:absolute;inset:0;pointer-events:none;border-radius:8px;opacity:0}
+.flash.go{animation:flash 1.1s ease-out}@keyframes flash{0%{opacity:1;box-shadow:inset 0 0 0 3px #ff3b2f,inset 0 0 80px rgba(255,59,47,.45)}100%{opacity:0}}
+.stage.shake{animation:shake .45s}@keyframes shake{20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,0)}}
+.toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-20px);opacity:0;background:#ff3b2f;color:#fff;font:700 14px Inter,sans-serif;padding:8px 14px;border-radius:99px;transition:.35s;pointer-events:none;box-shadow:0 8px 30px rgba(255,59,47,.5)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.vs div{border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+.vs span{display:block;font-size:12px;color:var(--mute)}.vs b{font:700 16px Inter,sans-serif;transition:color .3s}.vs .bad{color:#ff3b2f}.vs .good{color:#50c878}
+#treesvg .flow{stroke-dasharray:3 9;animation:flow 1s linear infinite}@keyframes flow{to{stroke-dashoffset:-24}}
+#treesvg .hot{filter:drop-shadow(0 0 6px #ff3b2f);animation:hot 1s ease-in-out infinite alternate}@keyframes hot{to{opacity:.55}}
+.playing #treesvg .ring{animation:ring 1.4s ease-out infinite}@keyframes ring{from{r:4;opacity:.9}to{r:34;opacity:0}}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<div class="app">
+<nav aria-label="Main">
+  <a class="brand" href="#home"><i></i>SenseNet</a>
+  <a class="nl" href="#home" data-p="home">Overview</a>
+  <a class="nl" href="#demo" data-p="demo">Live demo</a>
+  <a class="nl" href="#how" data-p="how">How it works</a>
+  <a class="nl" href="#results" data-p="results">Results</a>
+  <a class="nl" href="#model" data-p="model">Model</a>
+  <a class="nl" href="#data" data-p="data">Database</a>
+  <a class="nl" href="#limits" data-p="limits">Limits</a>
+  <a class="nl" href="#record" data-p="record">Record</a>
+</nav>
+
+<main id="pages">
+<section class="page" id="p-home"><div class="band hero"><div class="wrap">
+  <h1>Every home on the fiber is already a sensor</h1>
+  <p class="lede">SenseNet turns the Rx power readings that GPON and XGS-PON ONTs already report into a plant-wide fiber sensing layer. It finds bends, cuts, construction, water ingress and tampering, names the faulty segment, and raises one root-cause alert instead of an alarm storm. No interrogator, no extra wavelength, no new hardware.</p>
+  <div class="cta"><a class="btn pri" href="#demo">Open the live demo</a><a class="btn" href="#how">How it works</a></div>
+  <h3 style="margin-top:44px;font-size:16px;color:var(--mute);font-family:Inter,sans-serif;letter-spacing:0">Why it matters: published figures</h3>
+  <div class="kpis" style="margin-top:10px">
+    <div><b>221,717</b><span>underground utility damages reported in the US in 2025 (CGA DIRT)</span></div>
+    <div><b>51%</b><span>of those hit telecom and cable networks (CGA DIRT 2025)</span></div>
+    <div><b>98.3 M</b><span>US homes passed by fiber, 11.8 M added in 2025 alone (FBA)</span></div>
+    <div><b>0.002 dB</b><span>Rx power resolution every ONT already reports over OMCI (ITU-T G.988)</span></div>
+  </div>
+  <p class="small" style="margin-top:10px">Sources: <a href="https://www.cablinginstall.com/design-install/news/55396303/underground-utility-damage-worsened-in-2025-and-telecom-networks-got-hit-the-most" style="color:var(--blue)">Common Ground Alliance 2025 DIRT summary</a> · <a href="https://fiberbroadband.org/2025/12/16/fiber-broadband-association-reports-historic-fiber-deployment-highs/" style="color:var(--blue)">Fiber Broadband Association, Dec 2025</a> · ITU-T G.988 (OMCI).</p>
+  <h3 style="margin-top:28px;font-size:16px;color:var(--mute);font-family:Inter,sans-serif;letter-spacing:0">Prototype results: simulation, not field data</h3>
+  <div class="kpis" id="simkpis" style="margin-top:10px"></div>
+  <p class="small" style="margin-top:10px">Measured by our code on 1,500 simulated faults with known answers. No real network telemetry yet; see Limits.</p>
+</div></div></section>
+
+<section class="page" id="p-demo"><div class="band"><div class="wrap">
+  <div class="dhead">
+    <div><h2>Pick a fault and watch the port</h2><div class="tabs" id="tabs" role="group" aria-label="Scenario"></div></div>
+    <div class="dock" role="group" aria-label="Playback">
+      <div class="dockrow">
+        <button id="back" class="ib" type="button" title="Back 15 min" aria-label="Back 15 minutes">&#9664;&#9664;</button>
+        <button id="play" type="button">Play</button>
+        <button id="fwd" class="ib" type="button" title="Forward 15 min" aria-label="Forward 15 minutes">&#9654;&#9654;</button>
+        <span class="clock" id="clock">00:00</span>
+      </div>
+      <input id="time" type="range" min="0" max="287" value="0" aria-label="Time of day">
+      <div class="dockrow small2">
+        <label>Speed <select id="speed"><option value="120">0.5x</option><option value="60" selected>1x</option><option value="25">2x</option><option value="10">4x</option></select></label>
+        <button id="jump" class="chip" type="button">Jump to fault</button>
+        <button id="loop" class="chip" type="button" aria-pressed="false">Loop</button>
+      </div>
+    </div>
+  </div>
+  <div class="console">
+    <section class="panel">
+      <p class="desc swap" id="desc">Loading telemetry…</p>
+      <div class="vtog" role="group" aria-label="View"><button id="v2" aria-pressed="true">2D</button><button id="v3" aria-pressed="false">3D</button></div>
+      <div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden></div>
+      <div class="flash" id="flash"></div><div class="toast" id="toast"></div></div>
+      <div class="vs" id="vs"><div><span>Classic alarm (today)</span><b id="vsa">waiting</b></div><div><span>SenseNet</span><b id="vsb">waiting</b></div></div>
+      <div class="legend">
+        <span><i style="background:var(--red)"></i>SenseNet root-cause segment</span>
+        <span><i style="background:var(--amber)"></i>ONT anomaly (below alarm level)</span>
+        <span><i style="background:var(--red);border-radius:50%"></i>classic per-ONT alarm (today)</span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="readouts">
+        <div class="ro today"><b id="nbase">0</b><span>classic alarms raised (per-ONT, 3 dB rule)</span></div>
+        <div class="ro"><b id="nsn">0</b><span>SenseNet alerts</span></div>
+      </div>
+      <div class="alert quiet" id="alert"><h3>All segments normal</h3></div>
+      <p class="small">Simulated 24 h on one OLT port (32 ONTs, 4 branches), Rx sampled every 60 s, shown at 5-min steps. First 4 h are the learning period. Arrow keys step, space plays.</p>
+    </section>
+  </div>
+  <section class="panel anim"><h3>What is happening in the fiber <span class="tag" id="animtag">normal</span></h3>
+    <div class="fig" id="fibfig"><canvas id="fib"></canvas></div>
+    <p class="small" id="animcap">Light travels from the OLT to the homes. Each home box reports how much light arrives.</p></section>
+  <div class="strips">
+    <section class="panel"><h3>Extra loss per branch (dB below its normal level)</h3><div class="fig" id="lossfig"><svg id="losssvg" role="img" aria-label="Extra loss per branch"></svg></div></section>
+    <section class="panel"><h3>Possible faults: how each looks in Rx power</h3><div class="fig" id="sigfig"><svg id="sigsvg" role="img" aria-label="Fault signatures"></svg></div></section>
+    <section class="panel"><h3>Rx power: homes under the event vs. others</h3><div class="fig" id="rxfig"><svg id="rxsvg" role="img" aria-label="Rx power over time"></svg></div></section>
+  </div>
+</div></div></section>
+
+<section class="page" id="p-how"><div class="band"><div class="wrap"><section class="panel" style="margin-bottom:18px"><h3>System diagram</h3><img src="circuit.svg" alt="PON tree from OLT through splitters to 32 ONTs, with Rx power sent over OMCI into the SenseNet pipeline" style="width:100%;border-radius:8px"></section>
+  <h2>The splitter tree tells us where the fault is</h2>
+  <p class="lede">A loss on a fiber segment lowers the received power of every ONT below it, and only those. Correlating ONTs over the PON topology turns the splitter, the classic blind spot of PON sensing, into the localization key.</p>
+  <ol class="steps">
+    <li class="panel reveal"><b>Collect</b>Rx power per ONT from OMCI (ITU-T G.988) and DDM (SFF-8472), plus the PON tree from the controller inventory.</li>
+    <li class="panel reveal"><b>Baseline</b>Rolling per-ONT baseline, frozen during events. Slow common-mode temperature drift is removed; robust z-score per ONT.</li>
+    <li class="panel reveal"><b>Detect and localize</b>CUSUM catches steps and drift, a variance test catches vibration. The deepest tree node whose ONTs are at least 80% anomalous is blamed.</li>
+    <li class="panel reveal"><b>Classify and alert</b>The signature gives the cause, and one JSON alert goes north with confidence, homes affected and the action to take.</li>
+  </ol>
+  <div class="split">
+    <div class="panel reveal"><h3 style="margin-bottom:8px">Which ONTs move tells you where</h3><div class="scroll"><table class="rule-tbl">
+      <tr><th>Loss on</th><th style="text-align:left">ONTs that see it</th></tr>
+      <tr><td>Feeder</td><td style="text-align:left">All ONTs on the port</td></tr>
+      <tr><td>Splitter branch</td><td style="text-align:left">Only the ONTs under that splitter</td></tr>
+      <tr><td>Drop / connector</td><td style="text-align:left">One ONT</td></tr>
+      <tr><td>Temperature</td><td style="text-align:left">Slow shift on all ONTs: filtered out</td></tr></table></div></div>
+    <div class="panel reveal"><h3 style="margin-bottom:8px">The shape of the change tells you why</h3><div class="scroll"><table class="rule-tbl">
+      <tr><th>Pattern</th><th style="text-align:left">Likely cause</th></tr>
+      <tr><td>Total loss (LOS)</td><td style="text-align:left">Fiber cut</td></tr>
+      <tr><td>Sudden, persistent step</td><td style="text-align:left">Bend, connector damage</td></tr>
+      <tr><td>Dip that recovers</td><td style="text-align:left">Construction, handling</td></tr>
+      <tr><td>Builds up over hours</td><td style="text-align:left">Water ingress, aging</td></tr>
+      <tr><td>Fluctuation, no shift</td><td style="text-align:left">Vibration, tampering</td></tr></table></div></div>
+  </div>
+  <div class="panel reveal" style="margin-top:14px"><h3 style="margin-bottom:8px">How it differs from what exists</h3><div class="scroll"><table class="rule-tbl">
+    <tr><th>Approach</th><th style="text-align:left">Limitation</th><th style="text-align:left">SenseNet</th></tr>
+    <tr><td>DAS / Phi-OTDR</td><td style="text-align:left;white-space:normal">Costly interrogator per fiber; splitter blind spot</td><td style="text-align:left;white-space:normal">No hardware; uses the tree to localize</td></tr>
+    <tr><td>OTDR PON monitoring</td><td style="text-align:left;white-space:normal">Extra wavelength, filters or reflectors</td><td style="text-align:left;white-space:normal">Telemetry every ONT already sends</td></tr>
+    <tr><td>Per-ONT threshold alarms</td><td style="text-align:left;white-space:normal">Miss slow drift; alarm storms</td><td style="text-align:left;white-space:normal">Sub-threshold residuals; one root-cause alert</td></tr></table></div>
+    <p class="small">Power-based PON fault localization has prior art (e.g. US 11589141, US 9042723). The claim is the combination: interrogator-free, topology-aware screening of the whole plant.</p></div>
+</div></div></section>
+
+<section class="page" id="p-results"><div class="band"><div class="wrap">
+  <h2 id="restitle">Evaluation on synthetic data</h2>
+  <div class="figs" id="figs"></div>
+  <div class="split">
+    <div class="panel reveal"><h3 style="margin-bottom:8px">SenseNet vs. per-ONT threshold alarms</h3><div class="scroll"><table id="cmp"></table></div></div>
+    <div class="panel reveal"><h3 style="margin-bottom:8px">Where it struggles: small events in noisier data</h3><div class="scroll"><table id="lim"></table></div><p class="small" id="limnote"></p></div>
+  </div>
+</div></div></section>
+
+<section class="page" id="p-model"><div class="band"><div class="wrap">
+<h2>Model and training</h2>
+<p class="lede">The rules decide <em>where</em> a fault is. A trained classifier decides <em>what kind</em> it is. All numbers below come from simulated data, not a real network.</p>
+<div class="grid2">
+<section class="panel"><h3>Training setup</h3><ul>
+<li>Model: scikit-learn HistGradientBoostingClassifier</li>
+<li>Input: 14 features of each alert signature (level, slope, fluctuation, LOS share, duration and so on)</li>
+<li>Training: 1,687 alerts from simulation seeds 200000 and up, default and hard settings</li>
+<li>Test: held-out evaluation seeds 10000 and up, never seen in training</li>
+<li>Rebuild: <code>python ml.py</code> writes <code>models/event_clf.joblib</code></li></ul></section>
+<section class="panel"><h3>Overall event-type accuracy (simulation)</h3>
+<table class="mt"><tr><th></th><th>Rules</th><th>Model</th></tr>
+<tr><td>Default setting (600 alerts)</td><td>95.8%</td><td><b>98.8%</b></td></tr>
+<tr><td>Hard setting (522 alerts)</td><td>76.8%</td><td><b>98.1%</b></td></tr></table></section>
+<section class="panel"><h3>Per event type, hard setting</h3><table class="mt"><tr><th>Event</th><th>Rules</th><th>Model</th></tr><tr><td>Bend (step dip)</td><td><div class="bar"><i style="width:57%;background:#8a94a6"></i></div>57%</td><td><div class="bar"><i style="width:99%"></i></div>99%</td></tr><tr><td>Transient</td><td><div class="bar"><i style="width:91%;background:#8a94a6"></i></div>91%</td><td><div class="bar"><i style="width:99%"></i></div>99%</td></tr><tr><td>Slow drift</td><td><div class="bar"><i style="width:30%;background:#8a94a6"></i></div>30%</td><td><div class="bar"><i style="width:86%"></i></div>86%</td></tr><tr><td>Cut</td><td><div class="bar"><i style="width:100%;background:#8a94a6"></i></div>100%</td><td><div class="bar"><i style="width:100%"></i></div>100%</td></tr><tr><td>Vibration</td><td><div class="bar"><i style="width:76%;background:#8a94a6"></i></div>76%</td><td><div class="bar"><i style="width:98%"></i></div>98%</td></tr></table></section>
+<section class="panel"><h3>What the model looks at (permutation importance)</h3><table class="mt"><tr><td><code>slope_db_h</code></td><td><div class="bar"><i style="width:100%"></i></div>0.202</td></tr><tr><td><code>alert_len_min</code></td><td><div class="bar"><i style="width:40%"></i></div>0.081</td></tr><tr><td><code>level_db</code></td><td><div class="bar"><i style="width:22%"></i></div>0.045</td></tr><tr><td><code>los_frac</code></td><td><div class="bar"><i style="width:22%"></i></div>0.044</td></tr><tr><td><code>fluct_db</code></td><td><div class="bar"><i style="width:5%"></i></div>0.010</td></tr><tr><td><code>level_over_fluct</code></td><td><div class="bar"><i style="width:4%"></i></div>0.009</td></tr><tr><td><code>peak_db</code></td><td><div class="bar"><i style="width:4%"></i></div>0.008</td></tr><tr><td><code>end_over_peak</code></td><td><div class="bar"><i style="width:3%"></i></div>0.007</td></tr></table><p class="note">How fast power changes and how long the alert lasts matter most.</p></section>
+</div></div></div></section>
+<section class="page" id="p-data"><div class="band"><div class="wrap">
+<h2>Database</h2>
+<p class="lede">Every reading, anomaly and alert is stored in SQLite so an operator can query history. <code>python db.py</code> builds <code>sensenet.db</code> from the 7 demo scenarios (one OLT port per day).</p>
+<div class="grid2">
+<section class="panel"><h3>Schema</h3><pre class="code">olt_port (id, name)
+segment  (id, port_id, name, kind, parent_id)
+ont      (id, port_id, drop_id, branch, distance_m)
+telemetry(ont_id, ts, rx_dbm, temp_c)   -- WITHOUT ROWID
+anomaly  (ont_id, ts, z, cusum, reason)
+alert    (id, port_id, segment_id, start_ts, end_ts,
+          rule_type, model_type, confidence, n_onts)</pre></section>
+<section class="panel"><h3>What is stored</h3><table class="mt">
+<tr><td>Telemetry rows</td><td>322,560</td></tr><tr><td>Anomaly rows</td><td>38,141</td></tr>
+<tr><td>ONTs</td><td>224</td></tr><tr><td>Segments</td><td>259</td></tr><tr><td>Alerts</td><td>6</td></tr></table>
+<p class="note">Simulated data, about 24 MB. Rebuild any time with <code>python db.py</code>.</p></section>
+<section class="panel wide"><h3>Example query: alerts with the segment and homes affected</h3>
+<pre class="code">SELECT a.id, p.name, s.name, s.kind, a.model_type, a.confidence, a.n_onts, a.start_ts
+FROM alert a JOIN olt_port p ON p.id=a.port_id JOIN segment s ON s.id=a.segment_id;</pre>
+<table class="mt"><tr><th>#</th><th>Port</th><th>Segment</th><th>Type</th><th>Conf.</th><th>Homes</th><th>Start</th></tr>
+<tr><td>1</td><td>OLT-1/1/1</td><td>branch_1</td><td>step_dip</td><td>0.99</td><td>8</td><td>Dec 1 10:02</td></tr>
+<tr><td>2</td><td>OLT-1/1/2</td><td>feeder</td><td>cut</td><td>1.00</td><td>32</td><td>Dec 2 11:02</td></tr>
+<tr><td>3</td><td>OLT-1/1/3</td><td>branch_2</td><td>transient</td><td>0.99</td><td>8</td><td>Dec 3 09:32</td></tr>
+<tr><td>4</td><td>OLT-1/1/4</td><td>drop_13</td><td>slow_drift</td><td>0.80</td><td>1</td><td>Dec 4 08:34</td></tr>
+<tr><td>5</td><td>OLT-1/1/5</td><td>branch_3</td><td>vibration</td><td>0.98</td><td>8</td><td>Dec 5 12:05</td></tr>
+<tr><td>6</td><td>OLT-1/1/6</td><td>branch_0</td><td>cut</td><td>1.00</td><td>8</td><td>Dec 6 14:02</td></tr></table></section>
+</div></div></div></section>
+<section class="page" id="p-limits"><div class="band"><div class="wrap">
+  <h2>What this prototype does not prove</h2>
+  <div class="panel reveal"><ul class="lim">
+    <li>All data is simulated. Noise 0.08 dB and 0.1 dB quantization are assumptions from typical DDM specs, not measurements, so real-world numbers will be lower.</li>
+    <li>Telemetry is polled in seconds to minutes, so SenseNet sees level changes and slow disturbances, not the acoustic signals real DAS captures. It is a cheap screening layer that shows where a DAS unit is worth deploying, not a replacement.</li>
+    <li>Localization is to a segment (feeder, branch, drop), not to a metre. Feeder and first-splitter faults look identical.</li>
+    <li>A single-ONT change can also be ONT-side (laser aging, dirty connector, an unplugged ONT), so drop alerts carry lower confidence.</li>
+    <li>Small, slow drift is the weak spot: in the harder setting only 40% of water-ingress cases were found.</li>
+  </ul></div>
+  <div class="panel reveal" style="margin-top:14px"><h3 style="margin-bottom:8px">Next step</h3><p style="margin:0">Replay real OLT/ONT telemetry from a pilot port and validate localization on labelled faults, for example the Fraunhofer HHI OLT-OTDR dataset.</p></div>
+</div></div></section>
+<section class="page" id="p-record"><div class="band"><div class="wrap">
+  <h2>Project record</h2>
+  <div class="panel" style="padding:0;overflow:hidden;margin:18px 0 20px;max-width:960px"><video src="walkthrough.mp4" controls muted playsinline preload="metadata" style="display:block;width:100%;height:auto;background:#000" aria-label="Silent captioned walkthrough of SenseNet, 72 seconds"></video></div>
+  <p class="lede" style="margin-bottom:24px">Silent 72-second walkthrough above, with captions. Below, everything about SenseNet in one place: what problem it solves, what was built, how each part works, how it was tested, what the numbers mean and what is still open.</p>
+  <div class="rec">
+    <div class="toc" role="navigation" aria-label="Record sections">
+      <a href="#r-summary">Summary</a><a href="#r-problem">Problem</a><a href="#r-idea">Idea</a><a href="#r-data">Data</a>
+      <a href="#r-pipeline">Pipeline</a><a href="#r-alert">Alert output</a><a href="#r-tests">Testing</a><a href="#r-results">Results</a>
+      <a href="#r-decisions">Design decisions</a><a href="#r-code">Code and how to run</a><a href="#r-honesty">Honesty notes</a><a href="#r-next">Next steps</a><a href="#r-log">Build log</a><a href="#r-sources">Sources</a>
+    </div>
+    <article>
+      <section class="panel" id="r-summary"><h3>Summary</h3>
+        <p>SenseNet is a software-only fiber sensing layer for PON (GPON / XGS-PON). It reuses the received optical power that every ONT already reports, correlates it across the PON tree, and turns many per-home changes into one root-cause alert that names the faulty segment and the likely cause. Built as a working prototype for the Nokia Ideathon 2026, focus area 2.5 Fiber Sensing.</p>
+        <p><b>Status:</b> working end to end on simulated data. Not yet run on real network telemetry.</p></section>
+
+      <section class="panel" id="r-problem"><h3>Problem</h3>
+        <ul><li>Fiber faults are usually found after customers complain, followed by a technician visit.</li>
+        <li>Damage from digging is common: 221,717 underground utility damages were reported in the US in 2025, and 51% hit telecom and cable networks (CGA DIRT).</li>
+        <li>When a feeder or splitter fails, the network management system receives one alarm per home: an alarm storm that hides the root cause.</li>
+        <li>Fixed per-ONT thresholds (for example "alarm below 3 dB of normal") miss small bends and slow degradation.</li>
+        <li>Distributed acoustic sensing (DAS) can watch fiber, but needs an interrogator per fiber, and the passive splitter hides which branch a signal came from.</li></ul></section>
+
+      <section class="panel" id="r-idea"><h3>Idea</h3>
+        <p>A loss on any fiber segment lowers the received power of every ONT downstream of it, and of no other ONT. So the pattern of which homes changed tells you where the fault is:</p>
+        <ul><li>all ONTs on the port: feeder</li><li>only the ONTs under one splitter: that branch</li><li>one ONT: its drop fiber or connector</li><li>a slow shift on every ONT: temperature, ignored</li></ul>
+        <p>The splitter, normally the blind spot of PON sensing, becomes the key to localization. No interrogator, no extra wavelength, no new hardware.</p></section>
+
+      <section class="panel" id="r-data"><h3>Data</h3>
+        <p><b>Real telemetry this would use:</b> ONT received power over OMCI (ITU-T G.988) and transceiver diagnostics (DDM, SFF-8472), plus the PON topology from the access controller inventory.</p>
+        <p><b>What the prototype uses:</b> a simulator. One OLT port, a feeder, a 1:4 splitter, four branches with 1:8 splitters, 32 ONTs, 24 hours sampled every 60 s. Each ONT gets a base level around −20 dBm, a fixed offset, a shared daily temperature swing of 0.2 dB, 0.08 dB noise and 0.1 dB reporting steps. These levels are assumptions from typical device specs, not measurements.</p>
+        <p><b>Injected events:</b> step dip (bend, connector damage), transient (construction, handling), slow drift (water ingress, aging), cut (loss of signal) and vibration (tampering), on the feeder, a branch or a single drop. Because the simulator knows the true answer, every result can be scored.</p></section>
+
+      <section class="panel" id="r-pipeline"><h3>Pipeline</h3>
+        <ol><li><b>Baseline:</b> each ONT's normal level is the rolling mean of its recent non-alarmed readings. It freezes while the ONT is in alarm, so a long event is not learned as normal, and it follows the shared temperature trend.</li>
+        <li><b>Temperature removal:</b> the slow change common to healthy ONTs is estimated and subtracted, without erasing a real feeder event that also affects all ONTs.</li>
+        <li><b>Detection:</b> each reading becomes a robust z-score. A two-sided CUSUM catches steps and drift, a short-window variance test catches vibration, and loss of signal is flagged directly.</li>
+        <li><b>Localization:</b> for each segment, the share of its ONTs that are anomalous is computed. Feeder if at least 80% of all ONTs; else any branch with at least 80%; else single drops. Child alerts are folded into the parent.</li>
+        <li><b>Classification:</b> loss of signal means cut; fluctuation without a level change means vibration; a dip that recovers within 60 min means transient; loss building over more than 60 min means slow drift; otherwise a sudden persistent step means bend.</li>
+        <li><b>Confidence:</b> share of affected ONTs times how consistent their changes are. Single-home alerts are capped at 0.8, because the cause may be the ONT itself.</li></ol></section>
+
+      <section class="panel" id="r-alert"><h3>Alert output</h3>
+        <p>Each root cause becomes one JSON alert for a controller or ticketing system: alert id, severity, segment and segment type, event type, confidence, start and last-seen time, affected ONTs and count, recommended action (for example "dispatch crew; run OTDR from OLT port") and how many per-ONT anomalies it replaces.</p></section>
+
+      <section class="panel" id="r-tests"><h3>Testing</h3>
+        <ul><li><b>Unit tests:</b> 13 tests cover topology counts, repeatable simulation, correct loss of signal, zero false flags on a quiet day, that detection never uses future readings, correct localization at each level, and one classification case per event type.</li>
+        <li><b>Test 1, detection:</b> 100 seeded runs for every event type at every level (1,500 faults), plus 100 quiet days.</li>
+        <li><b>Test 2, localization:</b> confusion matrix of true vs predicted segment and event type.</li>
+        <li><b>Test 3, sensitivity:</b> noise 0.05 to 0.4 dB, sampling 1 to 300 s, dip size 0.2 to 4 dB, 4 to 16 ONTs per branch.</li>
+        <li><b>Test 4, baseline:</b> the same runs scored with today's per-ONT 3 dB threshold alarm.</li>
+        <li><b>Hard setting:</b> 0.15 dB noise and only 0.3 to 1 dB events.</li>
+        <li><b>Ablation:</b> each component switched off in turn.</li></ul></section>
+
+      <section class="panel" id="r-results"><h3>Results (simulation)</h3>
+        <div class="scroll"><table>
+          <tr><th>Measure</th><th>SenseNet</th><th>Per-ONT 3 dB</th></tr>
+          <tr><td>Faults detected</td><td>99.9%</td><td>52.0%</td></tr>
+          <tr><td>Exact segment named</td><td>98.8%</td><td>17.4%</td></tr>
+          <tr><td>Alarms per fault</td><td>1.19</td><td>7.9</td></tr>
+          <tr><td>False alerts per quiet day</td><td>0.03</td><td>0.00</td></tr>
+          <tr><td>Median time to detect (60 s polling)</td><td>2.8 min</td><td></td></tr></table></div>
+        <p style="margin-top:10px"><b>Hard setting:</b> 87.8% detected, 92.3% of those on the exact segment, 74.6% typed correctly. Small slow drift is the weak spot: 40% found.</p>
+        <p><b>Ablation:</b> without topology logic, exact-segment accuracy falls from 98% to 33% and alerts per fault rise to 13.7. Without temperature removal, false alerts rise from 0.03 to 0.93 per day. Replacing CUSUM by a plain z-score drops slow-drift detection from 99.7% to 65%.</p></section>
+
+      <section class="panel" id="r-decisions"><h3>Design decisions</h3>
+        <ul><li><b>Mean, not median, for the baseline.</b> With 0.1 dB reporting steps, a median can sit half a step off and trip alarms on quiet ONTs.</li>
+        <li><b>Temperature from healthy ONTs only, smoothed over an hour.</b> Subtracting the raw average of all ONTs would erase real feeder faults.</li>
+        <li><b>Frozen baselines carry the temperature trend,</b> so a bend that lasts all day is still measured correctly in the afternoon.</li>
+        <li><b>CUSUM thresholds tuned on separate quiet days</b> (seeds 100 to 119), never on the evaluation runs (seeds from 10,000).</li>
+        <li><b>Feeder and first splitter are one segment,</b> because they affect exactly the same ONTs.</li>
+        <li><b>The baseline alarm has 1 dB hysteresis,</b> so the comparison with today's practice is fair.</li></ul></section>
+
+      <section class="panel" id="r-code"><h3>Code and how to run</h3>
+        <p>Python 3.10+, using only NumPy, pandas, NetworkX, Matplotlib and Streamlit. Files: config, topology, sim, detect, localize, classify, alerts, baseline, pipeline, evaluate, plots, ablation, demo, app (Streamlit dashboard), tests, and export scripts for this web page.</p>
+        <ul><li><code>pip install -r requirements.txt</code></li>
+        <li><code>python demo.py --kind step_dip --segment branch_1 --magnitude 2</code> runs one event and prints the report</li>
+        <li><code>python -m pytest -q</code> runs the unit tests</li>
+        <li><code>streamlit run app.py</code> opens the dashboard with event injection</li>
+        <li><code>python evaluate.py</code> and <code>python ablation.py</code> rebuild every result</li></ul></section>
+
+      <section class="panel" id="r-honesty"><h3>Honesty notes</h3>
+        <ul><li>All prototype results come from simulated data. Real numbers will be lower.</li>
+        <li>Some classification thresholds were adjusted while looking at a small quick run that shares its first seeds with the full evaluation.</li>
+        <li>SenseNet sees level changes polled every few seconds to minutes. It is a cheap screening layer, not a replacement for DAS.</li>
+        <li>Power-based PON fault localization has prior art (e.g. US 11589141, US 9042723). The claim is the combination, not a first.</li>
+        <li>AI (Claude) helped write and debug the code and this site; design choices and results were reviewed by the team.</li></ul></section>
+
+      <section class="panel" id="r-next"><h3>Next steps</h3>
+        <ol><li>Request the Fraunhofer HHI OLT-OTDR dataset and test localization on real labelled faults.</li>
+        <li>Replay real ONT telemetry from a pilot port through the same pipeline.</li>
+        <li>Calibrate noise and quantization from real readings.</li>
+        <li>Package as a controller application with a northbound API.</li></ol></section>
+
+      <section class="panel" id="r-log"><h3>Build log</h3>
+        <ul class="tl">
+          <li><b>Core engine</b>Simulator, detector, localization, classification, alert JSON, 13 unit tests.</li>
+          <li><b>Evaluation</b>Four tests, hard setting and ablation at 100 runs per cell; baseline fixed and tuned to avoid quantization bias.</li>
+          <li><b>Dashboards</b>Streamlit app with event injection; web replay of seven scenarios from the real pipeline.</li>
+          <li><b>Website</b>Multi-page site with transitions, interactive 3D PON background, sourced industry figures, this record.</li></ul></section>
+
+      <section class="panel" id="r-sources"><h3>Sources</h3>
+        <ul><li><a style="color:var(--blue)" href="https://www.cablinginstall.com/design-install/news/55396303/underground-utility-damage-worsened-in-2025-and-telecom-networks-got-hit-the-most">Common Ground Alliance, 2025 DIRT data summary</a></li>
+        <li><a style="color:var(--blue)" href="https://fiberbroadband.org/2025/12/16/fiber-broadband-association-reports-historic-fiber-deployment-highs/">Fiber Broadband Association, December 2025</a></li>
+        <li>ITU-T G.984 (GPON), G.9807.1 (XGS-PON), G.988 (OMCI), G.652 (single-mode fiber); SFF-8472 (DDM)</li></ul></section>
+    </article>
+  </div>
+</div></div></section>
+</main>
+<footer>SenseNet prototype · Nokia Ideathon 2026 · Python (NumPy, pandas, NetworkX, Streamlit). Demo scenarios are replays of the real pipeline output; all data is synthetic.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+
+{
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D = null, S = null, k = 0, timer = null, ready = false, cur = null;
+const PAGES = ["home","demo","how","results","model","data","limits","record"];
+function route(){
+  const h = location.hash.slice(1), sc = D && D.scenarios.findIndex(s => s.id === h);
+  const p = PAGES.includes(h) ? h : (sc >= 0 ? "demo" : "home");
+  if (sc >= 0) pick(sc);
+  document.querySelectorAll("nav a.nl").forEach(a => a.dataset.p === p ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  if (p === cur) return;
+  const next = $("p-" + p), prev = cur && $("p-" + cur);
+  if (prev){ prev.classList.remove("on"); prev.classList.add("off"); setTimeout(() => prev.classList.remove("off"), 230); }
+  next.classList.add("on"); cur = p; window.scrollTo({top:0});
+  if (p !== "demo") stop();
+  window.bgPage && window.bgPage(p);
+  requestAnimationFrame(() => { if (p === "demo" && S) render(); reveal(); });
+}
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.12});
+function reveal(){ document.querySelectorAll(".page.on .reveal:not(.in)").forEach(el => io.observe(el)); }
+window.addEventListener("hashchange", () => ready && route());
+document.addEventListener("click", e => { const a = e.target.closest(".toc a"); if (!a) return; e.preventDefault(); document.querySelector(a.getAttribute("href")).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
+const probe = document.createElement("i"); probe.style.display = "none"; document.body.appendChild(probe);
+const col = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const hhmm = h => String(Math.floor(h)).padStart(2,"0") + ":" + String(Math.round((h%1)*60)%60).padStart(2,"0");
+const tOf = i => (i + 1) * D.step_min / 60;
+
+function activeAlerts(h){ return S.alerts.filter(a => a.t_start_h <= h && h <= a.t_last_h + 0.5); }
+
+function drawTree(){
+  const svg = $("treesvg"), W = svg.clientWidth, H = svg.clientHeight; if (!W || !D) return;
+  const nb = D.n_branches, per = D.onts_per_branch, n = nb*per, h = tOf(k);
+  const act = activeAlerts(h), redSeg = new Set(act.map(a => a.segment));
+  const folded = new Set(); act.forEach(a => a.onts.forEach(o => folded.add(o)));
+  const red = col("--red"), amb = col("--amber"), ok = col("--ok"), ink = col("--ink"), rule = col("--rule");
+  const mx = 18, x0 = mx, x1 = W - mx, ontX = j => x0 + (j + .5) * (x1 - x0) / n;
+  const brX = b => (ontX(b*per) + ontX(b*per + per - 1)) / 2;
+  const yO = 26, yS1 = H*.30, yS2 = H*.58, yH = H - 40, cx = W/2;
+  const feederRed = redSeg.has("feeder");
+  let g = "";
+  const line = (xa,ya,xb,yb,c,w,d) => `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${c}" stroke-width="${w}" ${d?'stroke-dasharray="5 4"':''} stroke-linecap="round"/>`;
+  g += line(cx, yO+14, cx, yS1, feederRed ? red : ok, feederRed ? 7 : 4);
+  for (let b = 0; b < nb; b++){
+    const br = redSeg.has("branch_"+b) || feederRed, bx = brX(b);
+    g += `<path d="M${cx} ${yS1} L${bx} ${yS1 + (yS2-yS1)*.45} L${bx} ${yS2}" fill="none" stroke="${br?red:ok}" stroke-width="${br?6:3}" stroke-linejoin="round"/>`;
+    for (let j = b*per; j < (b+1)*per; j++){
+      const dr = br || redSeg.has("drop_"+j), x = ontX(j);
+      g += line(bx, yS2, x, yH-14, dr ? red : ok, dr ? 3 : 1.4);
+    }
+    g += `<rect x="${bx-9}" y="${yS2-9}" width="18" height="18" rx="3" fill="${"#161b21"}" stroke="${ink}" stroke-width="2"/>`;
+    if (W > 420) g += `<text x="${bx}" y="${yS2-16}" text-anchor="middle">Branch ${b}</text>`;
+  }
+  g += `<rect x="${cx-13}" y="${yS1-13}" width="26" height="26" rx="4" fill="${"#161b21"}" stroke="${ink}" stroke-width="2.5"/>`;
+  g += `<text x="${cx+20}" y="${yS1-12}">1:${nb} splitter</text>`;
+  g += `<rect x="${cx-32}" y="${yO-8}" width="64" height="24" rx="4" fill="${ink}"/><text x="${cx}" y="${yO+9}" text-anchor="middle" style="fill:${"#161b21"};stroke:none;font-weight:600">OLT</text>`;
+  g += `<text x="${cx+12}" y="${(yO+yS1)/2+5}">Feeder</text>`;
+  const s = Math.max(6, Math.min(16, (x1-x0)/n - 3));
+  for (let j = 0; j < n; j++){
+    const x = ontX(j), anom = S.flags[j][k] === "1", cl = S.classic[j][k] === "1";
+    const fill = anom ? amb : col("--panel");
+    g += `<path d="M${x-s/2} ${yH-s*.35} L${x} ${yH-s} L${x+s/2} ${yH-s*.35} V${yH+s*.5} H${x-s/2} Z" fill="${fill}" stroke="${anom?amb:ink}" stroke-width="1.3"/>`;
+    if (cl) g += `<circle cx="${x}" cy="${yH+s*.5+8}" r="${Math.max(3,s/3)}" fill="${red}"/>`;
+  }
+  g += `<text x="${x0}" y="${H-4}" style="fill:${col('--mute')}">${n} homes (ONTs)</text>`;
+  act.forEach(a => {
+    let x, y;
+    if (a.level === "feeder"){ x = cx - 12; y = (yO+yS1)/2 + 5; }
+    else if (a.level === "branch"){ const b = +a.segment.split("_")[1]; x = brX(b) + 10; y = yS2 + 24; }
+    else { const j = +a.segment.split("_")[1]; x = ontX(j) + 6; y = yH - 40; }
+    const txt = esc(a.label.split(":")[0]);
+    const anchor = a.level === "feeder" || x > W*.7 ? "end" : "start"; if (anchor === "end" && a.level !== "feeder") x -= 16;
+    g += `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:${red};font-weight:700">${txt}</text>`;
+  });
+  const tr0 = S.truth[0];
+  if (timer){ g += line(cx, yO+14, cx, yS1, "#bfefff", 2).replace("<line", '<line class="flow"');
+    for (let b = 0; b < nb; b++){ if (feederRed || redSeg.has("branch_"+b)) continue; g += `<path class="flow" d="M${cx} ${yS1} L${brX(b)} ${yS1 + (yS2-yS1)*.45} L${brX(b)} ${yS2}" fill="none" stroke="#bfefff" stroke-width="1.6"/>`; } }
+  if (act.length){ const a = act[0]; let rx = cx, ry = (yO+yS1)/2; if (a.level === "branch") { rx = brX(+a.segment.split("_")[1]); ry = (yS1+yS2)/2+12; } if (a.level === "drop") { rx = ontX(+a.segment.split("_")[1]); ry = yH-30; }
+    g += `<circle class="ring" cx="${rx}" cy="${ry}" r="6" fill="none" stroke="${red}" stroke-width="2.5"/><circle class="hot" cx="${rx}" cy="${ry}" r="5" fill="${red}"/>`; }
+  svg.innerHTML = g;
+}
+
+function drawRx(){
+  const svg = $("rxsvg"), W = svg.clientWidth, H = svg.clientHeight; if (!W || !D) return;
+  const tr = S.truth[0], aff = new Set(tr ? D.segOnts(tr.segment) : []);
+  const A = [...aff].slice(0, 8), O = [...Array(D.n_branches*D.onts_per_branch).keys()].filter(i => !aff.has(i)).slice(0, 4);
+  const sel = A.concat(O), vals = sel.flatMap(i => S.rx[i]).filter(v => v > -39);
+  let lo = Math.min(...vals) - .4, hi = Math.max(...vals) + .4;
+  const L = 44, R = 20, T = 10, B = 26, n = S.rx[0].length;
+  const X = i => L + (W-L-R) * i / (n-1), Y = v => T + (H-T-B) * (hi - Math.max(v, lo)) / (hi - lo);
+  let g = "";
+  for (let v = Math.ceil(lo); v <= hi; v += Math.max(1, Math.round((hi-lo)/4))) g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col('--rule')}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  for (let hh = 0; hh <= 24; hh += (W < 520 ? 12 : 6)) g += `<text x="${X(hh*60/D.step_min - 1)}" y="${H-6}" text-anchor="middle">${hh}h</text>`;
+  const path = i => S.rx[i].map((v, t) => (t ? "L" : "M") + X(t).toFixed(1) + " " + Y(v).toFixed(1)).join("");
+  O.forEach(i => g += `<path d="${path(i)}" fill="none" stroke="${col('--ok')}" stroke-width="1.2" opacity=".8"/>`);
+  A.forEach(i => g += `<path d="${path(i)}" fill="none" stroke="${col('--red')}" stroke-width="1.3" opacity=".85"/>`);
+  g += `<line x1="${X(k)}" x2="${X(k)}" y1="${T}" y2="${H-B}" stroke="${col('--ink')}" stroke-width="1.5"/>`;
+  g += `<text x="${L+6}" y="${T+14}">dBm</text>`;
+  if (!A.length) g += `<text x="${W-R-4}" y="${T+14}" text-anchor="end">no event: 4 sample ONTs</text>`;
+  svg.innerHTML = g;
+}
+
+function readouts(){
+  const h = tOf(k);
+  $("clock").textContent = hhmm(h);
+  $("time").value = k;
+  tween($("nbase"), S.baseline_alarm_times_h.filter(t => t <= h).length);
+  const seen = S.alerts.filter(a => a.t_start_h <= h);
+  tween($("nsn"), seen.length);
+  const a = seen[seen.length-1], box = $("alert");
+  if (!a){
+    box.className = "alert quiet";
+    box.innerHTML = `<h3>All segments normal</h3><p class="small" style="margin:0">${h < D.warmup_h ? "Learning each ONT's normal level." : "Temperature drift is common to all ONTs and is removed, so it raises nothing."}</p>`;
+    return;
+  }
+  const tr = S.truth[0], delay = tr ? Math.round((a.t_start_h - tr.t_start_h)*60) : null;
+  const key = S.id + a.id; box.className = "alert" + (box.dataset.k !== key ? " pop" : ""); box.dataset.k = key;
+  box.innerHTML = `<h3>${esc(a.id)} · ${esc(a.label)}</h3><dl>
+    <dt>Segment</dt><dd>${esc(a.segment.replace("_"," "))} (${esc(a.level)})</dd>
+    <dt>Confidence</dt><dd>${a.confidence.toFixed(2)}</dd>
+    <dt>Homes affected</dt><dd>${a.onts.length} · severity ${esc(a.severity)}</dd>
+    <dt>Detected</dt><dd>${hhmm(a.t_start_h)}${delay !== null ? ` (${delay} min after onset)` : ""}</dd>
+    <dt>Action</dt><dd>${esc(a.action)}</dd></dl>`;
+}
+
+function tween(el, to){
+  const from = +el.dataset.v || 0; el.dataset.v = to; if (from === to){ el.textContent = to; return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || timer){ el.textContent = to; return; }
+  const t0 = performance.now(); const step = now => { const p = Math.max(0, Math.min(1, (now - t0)/450)), e = 1 - (1-p)**3;
+    el.textContent = Math.round(from + (to - from)*e); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+}
+function render(){ readouts(); drawTree(); drawRx(); drawLoss(); drawSig(); fx(); if (V3.on) upd3(); }
+
+function pick(i){
+  S = D.scenarios[i];
+  [...$("tabs").children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+
+  const d = $("desc"); d.classList.add("fade"); setTimeout(() => { d.textContent = S.desc; d.classList.remove("fade"); }, 180);
+  window.bgFault && window.bgFault(S.alerts.length ? S.alerts[0].level : null);
+  const tr = S.truth[0], a = S.alerts[0];
+  const showH = a ? Math.min(23.9, a.t_start_h + 0.75) : 16;
+  k = Math.round(showH*60/D.step_min) - 1;
+  stop(); render();
+}
+function stop(){ clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+const W0 = () => Math.round(D.warmup_h*60/D.step_min);
+function start(){
+  if (k >= 287) k = W0();
+  $("play").textContent = "Pause";
+  timer = setInterval(() => { k++; if (k >= 287){ if ($("loop").getAttribute("aria-pressed") === "true") k = W0(); else { k = 287; stop(); } } render(); }, +$("speed").value);
+}
+$("play").addEventListener("click", () => timer ? stop() : start());
+$("speed").addEventListener("change", () => { if (timer){ stop(); start(); } });
+$("back").addEventListener("click", () => { k = Math.max(0, k-3); render(); });
+$("fwd").addEventListener("click", () => { k = Math.min(287, k+3); render(); });
+$("loop").addEventListener("click", e => e.currentTarget.setAttribute("aria-pressed", e.currentTarget.getAttribute("aria-pressed") !== "true"));
+$("jump").addEventListener("click", () => { const t = S.truth[0]; k = t ? Math.max(0, Math.round((t.t_start_h - .5)*60/D.step_min)) : W0(); stop(); render(); start(); });
+$("time").addEventListener("input", e => { stop(); k = +e.target.value; render(); });
+document.addEventListener("keydown", e => { if (cur !== "demo" || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight"){ k = Math.min(287, k+3); render(); } if (e.key === "ArrowLeft"){ k = Math.max(0, k-3); render(); }
+  if (e.key === " "){ e.preventDefault(); timer ? stop() : start(); } });
+
+
+/* ---- play effects ---- */
+let lastAlert = null, lastOn = false;
+function fx(){
+  const h = tOf(k), tr = S.truth[0], seen = S.alerts.filter(a => a.t_start_h <= h), a = seen[seen.length-1];
+  document.body.classList.toggle("playing", !!timer);
+  const cl = S.baseline_alarm_times_h.filter(t => t <= h).length;
+  const on = tr && h >= tr.t_start_h;
+  $("vsa").textContent = !tr ? "nothing to report" : !on ? "waiting" : cl ? `${cl} alarms, no location` : "silent: fault missed";
+  $("vsa").className = on ? "bad" : "";
+  $("vsb").textContent = !tr ? (seen.length ? "1 alert" : "quiet, correct") : !on ? "waiting" : a ? `${a.label.split(":")[0]} in ${Math.max(0, Math.round((a.t_start_h - tr.t_start_h)*60))} min` : "analysing…";
+  $("vsb").className = a ? "good" : "";
+  const key = a ? S.id + a.id : null;
+  if (key && key !== lastAlert && timer){
+    $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+    $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake");
+    const t = $("toast"); t.textContent = `⚠ ${a.label.split(":")[0]} on ${a.segment.replace("_"," ")} · ${a.onts.length} homes`; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2600);
+    if (V3.on) V3.burst = 1;
+  }
+  lastAlert = key;
+}
+/* ---- 3D view ---- */
+const V3 = { on: false };
+function init3(){
+  if (V3.r || !window.THREE) return; const el = $("tree3"), W = el.clientWidth, H = el.clientHeight;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(W, H); el.appendChild(r.domElement);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, W/H, .1, 500); cam.position.set(0, 26, 62);
+  sc.add(new THREE.AmbientLight(0x8899bb, .8)); const dl = new THREE.DirectionalLight(0xffffff, .8); dl.position.set(10, 30, 20); sc.add(dl);
+  const grid = new THREE.GridHelper(110, 22, 0x1d2a3d, 0x14202f); grid.position.y = -14; sc.add(grid);
+  const nb = D.n_branches, per = D.onts_per_branch, root = new THREE.Group(); sc.add(root);
+  const P = { olt: new THREE.Vector3(0, 16, 0), sp: new THREE.Vector3(0, 6, 0) };
+  const brP = b => new THREE.Vector3((b - (nb-1)/2) * 22, -2, 0);
+  const ontP = j => { const b = Math.floor(j/per), i = j % per, ang = (i/(per-1) - .5) * 1.6; return brP(b).clone().add(new THREE.Vector3(Math.sin(ang)*8, -10, Math.cos(ang)*8 - 2)); };
+  const tube = (a, b, rad) => { const c = new THREE.CatmullRomCurve3([a, a.clone().lerp(b, .5).add(new THREE.Vector3(0, 1.5, 0)), b]);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(c, 24, rad, 8), new THREE.MeshStandardMaterial({ color: 0x3fae74, emissive: 0x0a2a18, roughness: .4 })); root.add(m); return { m, c }; };
+  const box = (p, s, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(s, s*.7, s), new THREE.MeshStandardMaterial({ color: c, roughness: .3 })); m.position.copy(p); root.add(m); return m; };
+  box(P.olt, 4, 0xe6edf7); box(P.sp, 2.2, 0x8a94a6);
+  V3.feeder = tube(P.olt, P.sp, .45); V3.br = []; V3.dr = []; V3.ont = [];
+  for (let b = 0; b < nb; b++){ V3.br.push(tube(P.sp, brP(b), .32)); box(brP(b), 1.6, 0x8a94a6); }
+  for (let j = 0; j < nb*per; j++){ V3.dr.push(tube(brP(Math.floor(j/per)), ontP(j), .14)); V3.ont.push(box(ontP(j), 1.3, 0x5a6578)); }
+  // pulses
+  V3.pul = []; const pg = new THREE.SphereGeometry(.42, 10, 10);
+  for (let i = 0; i < 60; i++){ const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true })); root.add(m); V3.pul.push({ m, j: i % (nb*per), t: Math.random() }); }
+  V3.ring = new THREE.Mesh(new THREE.TorusGeometry(1, .12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff3b2f, transparent: true })); V3.ring.rotation.x = Math.PI/2; V3.ring.visible = false; sc.add(V3.ring);
+  Object.assign(V3, { r, sc, cam, root, P, brP, ontP, rotY: 0, drag: null, burst: 0 });
+  el.addEventListener("pointerdown", e => V3.drag = e.clientX); addEventListener("pointerup", () => V3.drag = null);
+  el.addEventListener("pointermove", e => { if (V3.drag !== null){ V3.rotY += (e.clientX - V3.drag) * .008; V3.drag = e.clientX; } });
+  new ResizeObserver(() => { const w = el.clientWidth, hh = el.clientHeight; if (!w) return; r.setSize(w, hh); cam.aspect = w/hh; cam.updateProjectionMatrix(); }).observe(el);
+  let last = performance.now();
+  (function loop(now){ requestAnimationFrame(loop); if (!V3.on || cur !== "demo") return; const dt = Math.min(.05, (now-last)/1000); last = now;
+    if (V3.drag === null) V3.rotY += dt * .12; root.rotation.y = V3.rotY; V3.ring.parent !== root && root.add(V3.ring);
+    const red = V3.red || new Set(), per = D.onts_per_branch;
+    V3.pul.forEach(p => { p.t += dt * (timer ? .55 : .25); if (p.t > 1){ p.t = 0; p.j = Math.floor(Math.random()*D.n_branches*per); }
+      const b = Math.floor(p.j/per), blocked = red.has("feeder") ? 0 : red.has("branch_"+b) ? 1 : red.has("drop_"+p.j) ? 2 : 3, s = p.t*3;
+      const leg = Math.min(2, Math.floor(s)), u = s - leg; if (leg >= blocked && V3.cut){ p.m.visible = false; return; } p.m.visible = true;
+      const c = leg === 0 ? V3.feeder.c : leg === 1 ? V3.br[b].c : V3.dr[p.j].c; p.m.position.copy(c.getPoint(Math.min(1, u)));
+      p.m.material.color.setHex(leg >= blocked ? 0xff7a5a : 0xbfefff); p.m.material.opacity = leg >= blocked ? .45 : 1; });
+    if (V3.ring.visible){ const s = 1 + ((now/1000) % 1.2) * 4 + V3.burst*6; V3.ring.scale.set(s, s, s); V3.ring.material.opacity = Math.max(0, 1 - ((now/1000) % 1.2)/1.2); }
+    V3.burst = Math.max(0, V3.burst - dt*1.5); V3.cam.position.x = Math.sin(now/90) * V3.burst * .8;
+    V3.cam.lookAt(0, 0, 0); V3.r.render(V3.sc, V3.cam); })(last);
+}
+function upd3(){
+  if (!V3.r) return; const h = tOf(k), act = activeAlerts(h), red = new Set(act.map(a => a.segment)); V3.red = red;
+  V3.cut = act.some(a => a.type === "cut"); const per = D.onts_per_branch, R = 0xff3b2f, G = 0x3fae74;
+  const set = (t, bad) => { t.m.material.color.setHex(bad ? R : G); t.m.material.emissive.setHex(bad ? 0x4a0a06 : 0x0a2a18); };
+  set(V3.feeder, red.has("feeder"));
+  V3.br.forEach((t, b) => set(t, red.has("feeder") || red.has("branch_"+b)));
+  V3.dr.forEach((t, j) => set(t, red.has("feeder") || red.has("branch_"+Math.floor(j/per)) || red.has("drop_"+j)));
+  V3.ont.forEach((m, j) => m.material.color.setHex(S.flags[j][k] === "1" ? 0xffb347 : 0x5a6578));
+  if (act.length){ const a = act[0]; const p = a.level === "feeder" ? V3.P.olt.clone().lerp(V3.P.sp, .5) : a.level === "branch" ? V3.P.sp.clone().lerp(V3.brP(+a.segment.split("_")[1]), .6) : V3.ontP(+a.segment.split("_")[1]);
+    V3.ring.position.copy(p); V3.ring.visible = true; } else V3.ring.visible = false;
+}
+function view(three){ V3.on = three; $("v2").setAttribute("aria-pressed", !three); $("v3").setAttribute("aria-pressed", three);
+  $("tree").hidden = three; $("tree3").hidden = !three; if (three){ init3(); upd3(); } else drawTree(); }
+$("v2").addEventListener("click", () => view(false)); $("v3").addEventListener("click", () => view(true));
+/* ---- extra loss per branch ---- */
+function baseOf(i){ const r = S.rx[i], m = W0(); let s = 0; for (let t = 0; t < m; t++) s += r[t]; return s/m; }
+function drawLoss(){
+  const svg = $("losssvg"), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const nb = D.n_branches, per = D.onts_per_branch, n = S.rx[0].length;
+  const base = S.rx.map((_, i) => baseOf(i));
+  const ser = [...Array(nb).keys()].map(b => { const out = [];
+    for (let t = 0; t < n; t++){ let s = 0; for (let j = b*per; j < (b+1)*per; j++) s += Math.min(8, base[j] - Math.max(S.rx[j][t], base[j]-8)); out.push(s/per); } return out; });
+  const L = 36, R = 12, T = 10, B = 24, hi = 8, lo = -.5;
+  const X = t => L + (W-L-R)*t/(n-1), Y = v => T + (H-T-B)*(hi - v)/(hi - lo);
+  const pal = ["#4cc3ff","#ffb347","#b38cff","#50c878"];
+  let g = "";
+  [0,2,4,6,8].forEach(v => g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col('--rule')}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+  g += `<line x1="${L}" x2="${W-R}" y1="${Y(3)}" y2="${Y(3)}" stroke="${col('--red')}" stroke-dasharray="4 4"/><text x="${W-R}" y="${Y(3)-4}" text-anchor="end" style="fill:${col('--red')}">classic 3 dB alarm</text>`;
+  for (let hh = 0; hh <= 24; hh += 6) g += `<text x="${X(hh*60/D.step_min-1)}" y="${H-6}" text-anchor="middle">${hh}h</text>`;
+  ser.forEach((s, b) => { g += `<path d="${s.slice(0, k+1).map((v,t) => (t?"L":"M")+X(t).toFixed(1)+" "+Y(v).toFixed(1)).join("")}" fill="none" stroke="${pal[b]}" stroke-width="1.8"/>`;
+    g += `<circle cx="${X(k)}" cy="${Y(s[k])}" r="3.5" fill="${pal[b]}"/><text x="${L+8+b*70}" y="${T+12}" style="fill:${pal[b]}">Branch ${b}</text>`; });
+  g += `<line x1="${X(k)}" x2="${X(k)}" y1="${T}" y2="${H-B}" stroke="${col('--ink')}" opacity=".5"/>`;
+  svg.innerHTML = g;
+}
+/* ---- fault signature gallery (from the simulated scenarios) ---- */
+let SIG = null;
+function buildSig(){
+  SIG = D.scenarios.filter(s => s.truth.length).map(s => { const t = s.truth[0], on = D.segOnts(t.segment), i0 = Math.round(t.t_start_h*60/D.step_min) - 12;
+    const v = []; for (let q = 0; q < 48; q++){ const tt = Math.min(S.rx[0].length-1, Math.max(0, i0+q)); let m = 0;
+      on.forEach(j => { let bs = 0; for (let u = 0; u < W0(); u++) bs += s.rx[j][u]; bs /= W0(); m += Math.min(8, bs - Math.max(s.rx[j][tt], bs-8)); }); v.push(m/on.length); }
+    return { id: s.id, kind: t.kind, name: s.name, v }; });
+}
+function drawSig(){
+  const svg = $("sigsvg"), W = svg.clientWidth, H = svg.clientHeight; if (!W) return; if (!SIG) buildSig();
+  const cols = 3, rows = Math.ceil(SIG.length/cols), cw = W/cols, rh = H/rows; let g = "";
+  SIG.forEach((s, i) => { const x0 = (i%cols)*cw + 6, y0 = Math.floor(i/cols)*rh + 4, w = cw-12, h = rh-10, on = s.id === S.id;
+    g += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="6" fill="${on ? 'rgba(255,59,47,.10)' : 'rgba(0,0,0,.18)'}" stroke="${on ? col('--red') : col('--rule')}"/>`;
+    const X = q => x0 + 8 + (w-16)*q/47, Y = v => y0 + 22 + (h-30)*(v/8.5);
+    g += `<path d="${s.v.map((v,q) => (q?"L":"M")+X(q).toFixed(1)+" "+Y(v).toFixed(1)).join("")}" fill="none" stroke="${on ? col('--red') : '#4cc3ff'}" stroke-width="${on?2.2:1.5}"/>`;
+    g += `<text x="${x0+8}" y="${y0+15}" style="font-size:11.5px;${on?'fill:'+col('--red')+';font-weight:700':''}">${esc(s.name)}</text>`; });
+  svg.innerHTML = g;
+}
+/* ---- fiber animation ---- */
+const FA = { ph: 0, last: 0 };
+function fibState(){ const t = S.truth[0], h = tOf(k); if (!t || h < t.t_start_h || h > t.t_end_h + .1) return { kind: "normal", p: 0 };
+  return { kind: t.kind, p: Math.min(1, (h - t.t_start_h) / Math.max(.25, t.t_end_h - t.t_start_h)), seg: t.segment }; }
+function drawFib(now){
+  requestAnimationFrame(drawFib); if (cur !== "demo" || !S) return;
+  const c = $("fib"), W = c.clientWidth, H = c.clientHeight; if (!W) return; const dpr = devicePixelRatio || 1;
+  if (c.width !== W*dpr){ c.width = W*dpr; c.height = H*dpr; } const x = c.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0);
+  const dt = Math.min(.05, (now - (FA.last||now))/1000); FA.last = now; FA.ph += dt; x.clearRect(0,0,W,H);
+  const st = fibState(), cy = H/2, xa = 70, xb = W - 70, ev = xa + (xb-xa)*.55;
+  const lab = { normal: "normal", step_dip: "bend: extra loss", cut: "fiber cut: no light", transient: "construction: short dip", slow_drift: "water ingress: slow fade", vibration: "tampering: vibration" }[st.kind];
+  const tag = $("animtag"); if (tag.textContent !== lab){ tag.textContent = lab; tag.className = "tag" + (st.kind === "normal" ? "" : " bad");
+    $("animcap").textContent = { normal: "Light travels from the OLT to the homes. Each home box reports how much light arrives.",
+      step_dip: "A tight bend lets light escape the core. Every home after the bend sees a steady drop of about 2 dB at the same moment.",
+      cut: "The fiber is broken. No light reaches the homes after the break, so they report loss of signal together.",
+      transient: "Digging shakes the cable and bends it briefly. Power dips for a few minutes, then recovers.",
+      slow_drift: "Water in a joint slowly increases loss over hours. Only one home is affected, so the change is small and gradual.",
+      vibration: "Someone handling the cable makes the power flicker quickly while it is touched." }[st.kind]; }
+  const fy = q => { let y = cy; if (st.kind === "vibration") y += Math.sin(q*.09 + FA.ph*28) * 6 * Math.exp(-(((q-ev)/60)**2));
+    if (st.kind === "transient") y += Math.sin(FA.ph*9) * 4 * Math.exp(-(((q-ev)/50)**2));
+    if (st.kind === "step_dip") y += 26 * Math.exp(-(((q-ev)/26)**2)); return y; };
+  const cut = st.kind === "cut", gap = cut ? 14 : 0;
+  // cladding + core
+  [[18,"rgba(120,140,170,.18)"],[7,"rgba(76,195,255,.25)"]].forEach(([w,cc]) => { x.strokeStyle = cc; x.lineWidth = w; x.lineCap = "round";
+    x.beginPath(); for (let q = xa; q <= (cut ? ev-gap : xb); q += 3) q === xa ? x.moveTo(q, fy(q)) : x.lineTo(q, fy(q)); x.stroke();
+    if (cut){ x.beginPath(); for (let q = ev+gap; q <= xb; q += 3) q === ev+gap ? x.moveTo(q, fy(q)) : x.lineTo(q, fy(q)); x.stroke(); } });
+  // pulses
+  const loss = { normal: 0, step_dip: .45, cut: 1, transient: .35*Math.abs(Math.sin(FA.ph*3)), slow_drift: .55*st.p, vibration: .3 + .3*Math.sin(FA.ph*25) }[st.kind];
+  for (let i = 0; i < 9; i++){ const q = xa + ((FA.ph*120 + i*(xb-xa)/9) % (xb-xa)); if (cut && q > ev-gap) continue;
+    const a = q > ev ? 1 - loss : 1; x.globalAlpha = Math.max(.05, a); const gr = x.createRadialGradient(q, fy(q), 0, q, fy(q), 14);
+    gr.addColorStop(0, "#bfefff"); gr.addColorStop(.4, "#4cc3ff"); gr.addColorStop(1, "rgba(76,195,255,0)"); x.fillStyle = gr; x.beginPath(); x.arc(q, fy(q), 14, 0, 7); x.fill(); }
+  x.globalAlpha = 1;
+  // leakage at event
+  if (st.kind === "step_dip" || st.kind === "transient" || st.kind === "slow_drift") for (let i = 0; i < 10; i++){ const a = (FA.ph*1.5 + i/10) % 1;
+    x.fillStyle = `rgba(255,${st.kind==="slow_drift"?180:90},70,${(1-a)*.7})`; x.beginPath(); x.arc(ev + (i-5)*4, fy(ev) + 6 + a*40*(i%2?1:-1), 2.2, 0, 7); x.fill(); }
+  if (cut){ x.fillStyle = "#ff3b2f"; x.font = "700 13px Inter"; x.textAlign = "center"; x.fillText("BREAK", ev, cy - 22); }
+  // ends
+  x.fillStyle = "#e6edf7"; x.fillRect(xa-56, cy-16, 48, 32); x.fillStyle = "#0c0f13"; x.font = "700 12px Inter"; x.textAlign = "center"; x.fillText("OLT", xa-32, cy+4);
+  const meter = Math.max(0, 1 - loss); x.fillStyle = "#ffb347"; x.fillRect(xb+8, cy-16, 48, 32); x.fillStyle = "#0c0f13"; x.fillText("ONT", xb+32, cy+4);
+  x.fillStyle = "rgba(255,255,255,.12)"; x.fillRect(xb+8, cy+22, 48, 6); x.fillStyle = meter > .6 ? "#50c878" : meter > .2 ? "#ffb347" : "#ff3b2f"; x.fillRect(xb+8, cy+22, 48*meter, 6);
+  x.fillStyle = col("--mute"); x.font = "12px Inter"; x.fillText("Rx level", xb+32, cy+44);
+}
+requestAnimationFrame(drawFib);
+
+const ro = new ResizeObserver(() => S && render());
+["tree","rxfig","lossfig","sigfig"].forEach(id => ro.observe($(id)));
+
+function results(R){
+  const p0 = v => (v*100).toFixed(v === 1 || v === 0 ? 0 : 1) + "%";
+  $("simkpis").innerHTML = [[p0(R.summary.detection_rate),"faults detected"],[p0(R.summary.segment_acc),"exact segment named"],[R.compare[2].sn + " vs " + R.compare[2].base,"alerts per fault vs classic alarms"]].map(f => `<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("");
+  const pct = v => (v*100).toFixed(v === 1 || v === 0 ? 0 : 1) + "%";
+  const s = R.summary;
+  $("restitle").textContent = `Across ${s.n_event_trials.toLocaleString()} simulated faults, SenseNet found ${pct(s.detection_rate)} and named the exact segment ${pct(s.segment_acc)} of the time`;
+  const figs = [[pct(s.detection_rate), "faults detected"], [pct(s.segment_acc), "exact segment named"], [s.median_delay_min.toFixed(0)+" min", "median time to detect"], [s.false_alerts_per_day.toFixed(2), "false alerts per day (noise only)"]];
+  $("figs").innerHTML = figs.map(f => `<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("");
+  $("cmp").innerHTML = "<tr><th>Metric</th><th>SenseNet</th><th>Per-ONT 3 dB</th></tr>" + R.compare.map(r => `<tr><td>${esc(r.metric)}</td><td>${esc(r.sn)}</td><td>${esc(r.base)}</td></tr>`).join("");
+  $("lim").innerHTML = "<tr><th>Event</th><th>Found</th><th>Segment</th><th>Type</th></tr>" + R.limits.map(r => `<tr><td>${esc(r.cond)}</td><td>${esc(r.det)}</td><td>${esc(r.seg)}</td><td>${esc(r.typ)}</td></tr>`).join("");
+  $("limnote").textContent = R.limit_note;
+}
+
+(async () => {
+  const r = await fetch("data.json");
+  const total = +r.headers.get("Content-Length") || 0, rd = r.body.getReader(); let got = 0, parts = [];
+  for (;;){ const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; $("desc").textContent = `Loading telemetry… ${Math.round(got/1024)} KB${total ? " of " + Math.round(total/1024) + " KB" : ""}`; }
+  D = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  const per = D.onts_per_branch, n = D.n_branches*per;
+  D.segOnts = s => s === "feeder" ? [...Array(n).keys()] : s.startsWith("branch") ? [...Array(per).keys()].map(i => i + per*+s.split("_")[1]) : [+s.split("_")[1]];
+  $("tabs").innerHTML = D.scenarios.map((s, i) => `<button type="button" aria-pressed="false" data-i="${i}">${esc(s.name)}</button>`).join("");
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ const id = D.scenarios[+b.dataset.i].id; if (location.hash === "#" + id) pick(+b.dataset.i); else location.hash = id; } });
+  pick(0); ready = true; route();
+  try { const rr = await fetch("results.json"); if (rr.ok) results(await rr.json()); } catch (e) {}
+})();
+}
+
+</script>
+<script>
+/* Interactive 3D background, "the plant is the sensor": a live PON tree in light. Fibers leave
+   the OLT on the left, split 1:4 into branches, split again to every home (ONT) on the right,
+   with light pulses gliding along them. Your pointer is a disturbance: strands near
+   it bend away and glow amber, the way SenseNet sees a bend. Click or tap to send a shock ripple
+   through the field. On the demo page a fault scenario leaves a red disturbance on the strands. */
+{
+const host = document.getElementById("bg");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (window.THREE){
+  const T = THREE, r = new T.WebGLRenderer({antialias: true, alpha: true});
+  r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); host.appendChild(r.domElement);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .1, 300);
+  cam.position.set(0, 0, 60);
+  const NS = innerWidth < 700 ? 64 : 128, NP = 120, X0 = -60, X1 = 46;
+  let seed = 11; const rnd = () => (seed = seed*16807 % 2147483647)/2147483647;
+  const strands = [], pos = new Float32Array(NS*NP*3), col = new Float32Array(NS*NP*3);
+  for (let s = 0; s < NS; s++){
+    const z = -40 + rnd()*48;
+    const br = s % 4;
+    strands.push({br, y: (br - 1.5)*17 + (rnd() - .5)*15, z, a: .6 + rnd()*2.2, f: .03 + rnd()*.05, ph: rnd()*6.28, sp: .2 + rnd()*.5, b: .35 + (z + 40)/48*.65, hot: 0});
+  }
+  // one LineSegments object holds every strand (fast)
+  const idx = [];
+  for (let s = 0; s < NS; s++) for (let p = 0; p < NP - 1; p++) idx.push(s*NP + p, s*NP + p + 1);
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setIndex(idx);
+  scene.add(new T.LineSegments(g, new T.LineBasicMaterial({vertexColors: true, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false})));
+  // light pulses riding the strands
+  const NPU = innerWidth < 700 ? 60 : 140, ppos = new Float32Array(NPU*3), pcol = new Float32Array(NPU*3), pulses = [];
+  for (let i = 0; i < NPU; i++) pulses.push({s: Math.floor(rnd()*NS), u: rnd(), v: .04 + rnd()*.08});
+  const pg = new T.BufferGeometry(); pg.setAttribute("position", new T.BufferAttribute(ppos, 3)); pg.setAttribute("color", new T.BufferAttribute(pcol, 3));
+  const dot = document.createElement("canvas"); dot.width = dot.height = 64; { const c = dot.getContext("2d"), gr = c.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.3,"rgba(255,255,255,.5)"); gr.addColorStop(1,"rgba(255,255,255,0)"); c.fillStyle = gr; c.fillRect(0,0,64,64); }
+  scene.add(new T.Points(pg, new T.PointsMaterial({size: 2.4, map: new T.CanvasTexture(dot), vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false})));
+  // nodes: OLT (left), four 1:N splitters, one ONT per strand (right)
+  const NN = 1 + 4 + NS, npos = new Float32Array(NN*3), ncol = new Float32Array(NN*3), nsize = [];
+  const ng = new T.BufferGeometry(); ng.setAttribute("position", new T.BufferAttribute(npos, 3)); ng.setAttribute("color", new T.BufferAttribute(ncol, 3));
+  scene.add(new T.Points(ng, new T.PointsMaterial({size: 4.2, map: new T.CanvasTexture(dot), vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false})));
+  let page = "home", fault = null, tx = 0, ty = 0, mx = 0, my = 0, active = 0, ripples = [];
+  window.bgFault = lvl => { fault = lvl; };
+  window.bgPage = p => { page = p; };
+  const hit = new T.Vector3(999, 999, 0), want = new T.Vector3(999, 999, 0), ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0);
+  const toWorld = (cx, cy, out) => { ray.setFromCamera({x: cx/innerWidth*2 - 1, y: -(cy/innerHeight)*2 + 1}, cam); ray.ray.intersectPlane(plane, out); };
+  addEventListener("pointermove", e => { tx = e.clientX/innerWidth - .5; ty = e.clientY/innerHeight - .5; toWorld(e.clientX, e.clientY, want); active = 1; }, {passive: true});
+  addEventListener("pointerdown", e => { const p = new T.Vector3(); toWorld(e.clientX, e.clientY, p); ripples.push({x: p.x, y: p.y, t: 0}); if (ripples.length > 4) ripples.shift(); }, {passive: true});
+  document.addEventListener("pointerleave", () => { active = 0; });
+  const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); };
+  addEventListener("resize", size); size();
+  const BLUE = [.25, .55, 1], CYAN = [.55, .9, 1], AMB = [1, .62, .18], RED = [1, .2, .15];
+  const yAt = new Float32Array(NS*NP), heat = new Float32Array(NS*NP);
+  let last = performance.now(), run = true;
+  document.addEventListener("visibilitychange", () => { run = !document.hidden; if (run){ last = performance.now(); requestAnimationFrame(loop); } });
+  function loop(now){
+    if (!run) return;
+    const dt = Math.min(.05, (now - last)/1000), tm = reduce ? 0 : now/1000; last = now;
+    hit.lerp(want, .15); mx += (tx - mx)*.04; my += (ty - my)*.04;
+    ripples.forEach(rp => rp.t += dt); ripples = ripples.filter(rp => rp.t < 3);
+    const bad = page === "demo" && fault, fx = 18, fy = 6;   // where the demo fault sits
+    for (let s = 0; s < NS; s++){
+      const st = strands[s], scale = 1 + (-st.z)/60;
+      for (let p = 0; p < NP; p++){
+        const u = p/(NP - 1), x = (X0 + u*(X1 - X0))*scale;
+        const ss = (a, b) => { const q = Math.max(0, Math.min(1, (u - a)/(b - a))); return q*q*(3 - 2*q); };
+        const by = (st.br - 1.5)*17, base = by*ss(.12, .3) + (st.y - by)*ss(.45, .65);
+        const wav = ss(.05, .5);
+        let y = base*scale + (Math.sin(x*st.f + tm*st.sp + st.ph)*st.a + Math.sin(x*.011 - tm*.3)*3)*wav;
+        let h = 0;
+        const dx = x - hit.x, dy = y - hit.y, d2 = dx*dx + dy*dy, near = Math.exp(-d2/60)*active*(st.z > -18 ? 1 : .4);
+        y += (dy >= 0 ? 1 : -1)*near*5; h = Math.max(h, near);
+        for (const rp of ripples){ const d = Math.hypot(x - rp.x, y - rp.y), w = Math.exp(-((d - rp.t*40)**2)/30)*(1 - rp.t/3); y += Math.sin(d*.4)*w*2.5; h = Math.max(h, w*1.2); }
+        if (bad){ const fd = Math.exp(-((x - fx)**2 + (y - fy)**2)/90); h = Math.max(h, fd*(.7 + .3*Math.sin(tm*8))); y += fd*Math.sin(tm*20 + x)*.6; }
+        if (u > .3) st.hot = Math.max(st.hot, h);       // disturbance reaches every home downstream
+        const k = (s*NP + p), i3 = k*3;
+        pos[i3] = x; pos[i3 + 1] = y; pos[i3 + 2] = st.z; yAt[k] = y; heat[k] = h;
+        const hot = bad && h > .35 ? RED : AMB, b = st.b*(.55 + .45*Math.sin(u*3.14));
+        for (let c = 0; c < 3; c++) col[i3 + c] = (BLUE[c]*(1 - Math.min(1, h)) + hot[c]*Math.min(1, h)*1.6)*b*.55;
+      }
+    }
+    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
+    { const set = (n, k, c, m) => { npos.set([pos[k*3], yAt[k], pos[k*3 + 2]], n*3); ncol.set(c.map(v => v*m), n*3); };
+      set(0, 0, [1, 1, 1], 1.2);
+      for (let b = 0; b < 4; b++){ const s0 = strands.findIndex(q => q.br === b && q.z > -12); set(1 + b, Math.max(0, s0)*NP + Math.round(.3*(NP - 1)), CYAN, .9); }
+      for (let q = 0; q < NS; q++){ const st = strands[q], h = Math.min(1, st.hot), hot = bad && h > .35 ? RED : AMB;
+        set(5 + q, q*NP + NP - 1, [0, 1, 2].map(c => CYAN[c]*(1 - h) + hot[c]*h*1.4), st.b*(.5 + h));
+        st.hot *= Math.pow(.25, dt); }
+      ng.attributes.position.needsUpdate = true; ng.attributes.color.needsUpdate = true; }
+    pulses.forEach((pu, i) => {
+      pu.u += reduce ? 0 : dt*pu.v*.6; if (pu.u >= 1){ pu.u = 0; pu.s = Math.floor(Math.random()*NS); }
+      const f = pu.u*(NP - 1), p = Math.min(NP - 2, Math.floor(f)), w = f - p, k = pu.s*NP + p, st = strands[pu.s];
+      ppos[i*3] = pos[k*3]*(1 - w) + pos[(k + 1)*3]*w; ppos[i*3 + 1] = yAt[k]*(1 - w) + yAt[k + 1]*w; ppos[i*3 + 2] = st.z;
+      const h = Math.min(1, heat[k]), hot = bad && h > .35 ? RED : AMB, fade = Math.sin(pu.u*3.14)*st.b;
+      for (let c = 0; c < 3; c++) pcol[i*3 + c] = (CYAN[c]*(1 - h) + hot[c]*h)*fade;
+    });
+    pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
+    cam.position.x = mx*14; cam.position.y = -my*9 + (page === "home" ? 0 : 4);
+    cam.lookAt(0, 0, -10);
+    r.render(scene, cam);
+    if (!reduce) requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

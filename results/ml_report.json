@@ -1,0 +1,207 @@
+{
+ "train_alerts": 1687,
+ "features": [
+  "los_frac",
+  "n_onts_log",
+  "level_db",
+  "peak_db",
+  "fluct_db",
+  "fluct_ratio",
+  "level_over_fluct",
+  "on_duration_min",
+  "rise_min",
+  "recovered",
+  "end_over_peak",
+  "slope_db_h",
+  "early_late_ratio",
+  "alert_len_min"
+ ],
+ "test": {
+  "default": {
+   "alerts": 600,
+   "rules_acc": 0.9583333333333334,
+   "model_acc": 0.9883333333333333,
+   "per_kind": {
+    "step_dip": {
+     "rules": 1.0,
+     "model": 1.0
+    },
+    "transient": {
+     "rules": 1.0,
+     "model": 0.9916666666666667
+    },
+    "slow_drift": {
+     "rules": 0.9833333333333333,
+     "model": 1.0
+    },
+    "cut": {
+     "rules": 1.0,
+     "model": 1.0
+    },
+    "vibration": {
+     "rules": 0.8083333333333333,
+     "model": 0.95
+    }
+   },
+   "confusion": [
+    [
+     120,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     119,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     120,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     120,
+     0
+    ],
+    [
+     2,
+     0,
+     4,
+     0,
+     114
+    ]
+   ]
+  },
+  "hard": {
+   "alerts": 522,
+   "rules_acc": 0.7681992337164751,
+   "model_acc": 0.9808429118773946,
+   "per_kind": {
+    "step_dip": {
+     "rules": 0.5666666666666667,
+     "model": 0.9916666666666667
+    },
+    "transient": {
+     "rules": 0.9083333333333333,
+     "model": 0.9916666666666667
+    },
+    "slow_drift": {
+     "rules": 0.3023255813953488,
+     "model": 0.8604651162790697
+    },
+    "cut": {
+     "rules": 1.0,
+     "model": 1.0
+    },
+    "vibration": {
+     "rules": 0.7647058823529411,
+     "model": 0.9831932773109243
+    }
+   },
+   "confusion": [
+    [
+     119,
+     0,
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     119,
+     1,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     37,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     120,
+     0
+    ],
+    [
+     0,
+     1,
+     1,
+     0,
+     117
+    ]
+   ]
+  }
+ },
+ "importance": [
+  [
+   "slope_db_h",
+   0.20199999999999996
+  ],
+  [
+   "alert_len_min",
+   0.08099999999999996
+  ],
+  [
+   "level_db",
+   0.045
+  ],
+  [
+   "los_frac",
+   0.04400000000000002
+  ],
+  [
+   "fluct_db",
+   0.010000000000000009
+  ],
+  [
+   "level_over_fluct",
+   0.009000000000000008
+  ],
+  [
+   "peak_db",
+   0.008000000000000007
+  ],
+  [
+   "end_over_peak",
+   0.007000000000000006
+  ],
+  [
+   "early_late_ratio",
+   0.007000000000000006
+  ],
+  [
+   "fluct_ratio",
+   0.0050000000000000044
+  ],
+  [
+   "n_onts_log",
+   0.0
+  ],
+  [
+   "rise_min",
+   0.0
+  ],
+  [
+   "recovered",
+   0.0
+  ],
+  [
+   "on_duration_min",
+   -0.0040000000000000036
+  ]
+ ]
+}

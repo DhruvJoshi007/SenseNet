@@ -1,0 +1,6 @@
+variant,detection_rate,false_alerts_per_day,localization_acc,alerts_per_event,slow_drift_detection
+A full,0.999,0.03,0.98,1.232,0.997
+B no common-mode,0.998,0.93,0.981,1.801,0.993
+C no baseline freeze,0.999,0.03,0.98,1.621,0.997
+D no topology,0.999,0.03,0.332,13.671,0.997
+E z-score not CUSUM,0.883,0.0,0.777,2.133,0.65

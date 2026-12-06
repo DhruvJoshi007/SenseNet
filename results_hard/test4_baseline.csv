@@ -1,0 +1,5 @@
+metric,SenseNet,per-ONT threshold
+detection rate,0.878,0.212
+false alerts per day (noise-only),0.04,0.0
+alerts raised per event,1.164,2.803
+localization accuracy (exact segment),0.811,0.069

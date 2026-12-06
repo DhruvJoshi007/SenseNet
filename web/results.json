@@ -1,0 +1,74 @@
+{
+ "summary": {
+  "n_event_trials": 1500,
+  "detection_rate": 0.9993333333,
+  "segment_acc": 0.988,
+  "median_delay_min": 2.789568623,
+  "false_alerts_per_day": 0.03
+ },
+ "compare": [
+  {
+   "metric": "Faults detected",
+   "sn": "99.9%",
+   "base": "52.0%"
+  },
+  {
+   "metric": "Exact faulty segment named",
+   "sn": "98.8%",
+   "base": "17.4%"
+  },
+  {
+   "metric": "Alarms raised per fault",
+   "sn": "1.19",
+   "base": "7.9"
+  },
+  {
+   "metric": "False alerts per day, no fault",
+   "sn": "0.03",
+   "base": "0.00"
+  },
+  {
+   "metric": "Alarms per feeder fault",
+   "sn": "1.37",
+   "base": "18.1"
+  },
+  {
+   "metric": "Alarms per branch fault",
+   "sn": "1.11",
+   "base": "4.9"
+  }
+ ],
+ "limits": [
+  {
+   "cond": "Cut",
+   "det": "100%",
+   "seg": "100%",
+   "typ": "100%"
+  },
+  {
+   "cond": "Water ingress (slow drift)",
+   "det": "40.0%",
+   "seg": "8.7%",
+   "typ": "6.7%"
+  },
+  {
+   "cond": "Bend (step)",
+   "det": "100%",
+   "seg": "100%",
+   "typ": "60.0%"
+  },
+  {
+   "cond": "Construction (transient)",
+   "det": "100%",
+   "seg": "100%",
+   "typ": "88.0%"
+  },
+  {
+   "cond": "Tampering (vibration)",
+   "det": "99.0%",
+   "seg": "96.7%",
+   "typ": "73.0%"
+  }
+ ],
+ "limit_note": "Harder setting: 0.15 dB noise and only 0.3 to 1 dB events, 300 trials per row. Default setting sweeps (noise 0.05 to 0.4 dB, sampling 1 to 300 s, 4 to 16 ONTs per branch) all stayed at 100%. Smallest step dip found at least 90% of the time: 0.2 dB at 1 s sampling, 0.2 dB at 10 s sampling, 0.2 dB at 60 s sampling, 0.3 dB at 300 s sampling."
+}
