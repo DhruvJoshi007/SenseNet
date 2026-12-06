@@ -854,7 +854,7 @@ function init3(){
   const facade = (wall, glass, style) => { const lit = document.createElement("canvas"); lit.width = 128; lit.height = 128; const lx = lit.getContext("2d"); lx.fillStyle = "#000"; lx.fillRect(0, 0, 128, 128);
     const map = cvs(128, 128, (x, w, h) => { x.fillStyle = wall; x.fillRect(0, 0, w, h); noise(x, w, h, .08, 900);
       for (let f = 0; f < 4; f++){ x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(0, f*32 + 30, w, 2);
-        for (let c = 0; c < 4; c++){ const X = 6 + c*30, Y = f*32 + 7, W = style ? 26 : 18, H = style ? 20 : 17, on = Math.random() < .55;
+        for (let c = 0; c < 4; c++){ const X = 6 + c*30, Y = f*32 + 7, W = style ? 26 : 18, H = style ? 20 : 17, on = Math.random() < .92;
           x.fillStyle = glass; x.fillRect(X, Y, W, H); if (on){ const tint = Math.random() < .7 ? "#ffd58a" : "#bfe3ff"; x.fillStyle = tint; x.globalAlpha = .55; x.fillRect(X, Y, W, H); x.globalAlpha = 1; lx.fillStyle = tint; lx.fillRect(X, Y, W, H); }
           x.strokeStyle = "rgba(255,255,255,.18)"; x.strokeRect(X + .5, Y + .5, W - 1, H - 1); } } });
     const em = new THREE.CanvasTexture(lit); em.wrapS = em.wrapT = THREE.RepeatWrapping; return { map, em }; };
@@ -931,9 +931,9 @@ function init3(){
     const shade = o => o.traverse(m => { if (m.isMesh){ m.castShadow = false; const ms = Array.isArray(m.material) ? m.material : [m.material]; ms.forEach(x => { if (x.map) x.map.anisotropy = 4; x.side = THREE.DoubleSide; }); } });
     const off = fit(await parse("BLD_OFFICE", "bld-office.js"), 15); off.traverse(m => { if (m.isMesh && /^Plane\.?020/.test(m.name)) m.visible = false; }); shade(off); off.position.copy(CO).add(new THREE.Vector3(0, 0, -7)); sc.add(off);
     co.children.forEach(c => { if (c !== V3.beacon) c.visible = false; }); V3.beacon.position.set(-3.6, off.userData.h + .4 - co.position.y, 3); V3.office = off;
-    const city = fit(await parse("BLD_CITY", "bld-city.js"), 150); shade(city); city.position.set(0, -6.86, -52 - 31); sc.add(city); V3.city = city;
+    const city = fit(await parse("BLD_CITY", "bld-city.js"), 150); shade(city); city.position.set(0, -6.86, -52 - 31); sc.add(city); V3.city = city; city.traverse(o => { if (o.isMesh){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => { if (x.map){ x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = .3; } }); } });
     const mdu = fit(await parse("BLD_MDU", "bld-mdu.js"), 4.6); shade(mdu);
-    V3.tw.forEach((T, j) => { if (j % 4 !== 1) return; T.body.visible = false; T.cap.visible = false; const m = mdu.clone(); m.rotation.y = (T.g.position.z > ZB(Math.floor(j/per)) ? Math.PI : 0); T.g.add(m); T.h = T.hh = mdu.userData.h; T.mdu = true; });
+    V3.tw.forEach((T, j) => { if (j % 4 !== 1) return; T.body.visible = false; T.cap.visible = false; const m = mdu.clone(); m.rotation.y = (T.g.position.z > ZB(Math.floor(j/per)) ? Math.PI : 0); m.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .45; (T.mats = T.mats || []).push(o.material); } }); T.g.add(m); T.h = T.hh = mdu.userData.h; T.mdu = true; });
   } catch (e){ console.warn("building models not loaded", e); } })();
 
   let last = performance.now();
@@ -967,7 +967,7 @@ function tick3(dt, T, cdt){
   for (let j = 0; j < N; j++){ const P = V3.pil[j], H = V3.house[j], v = st.rx ? st.rx[j] : 0;
     P.visible = L.pil; const hgt = Math.max(.25, v*1.3); P.scale.y += (hgt - P.scale.y)*Math.min(1, cdt*6); P.position.y = H.hh + 2.2 + P.scale.y/2;
     P.material.color.setHex(st.los && st.los[j] ? 0x8b1a12 : v > 1.5 ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878);
-    const sel = V3.sel === j || V3.hov === j, dk = st.los && st.los[j]; H.body.material.emissive.setHex(sel ? 0x9fc4ff : 0xffffff); H.body.material.emissiveIntensity = dk ? 0 : sel ? 1.2 : .85; H.body.material.color.setHex(dk ? 0x55606e : 0xffffff);
+    const sel = V3.sel === j || V3.hov === j, dk = st.los && st.los[j]; H.body.material.emissive.setHex(sel ? 0x9fc4ff : 0xffffff); H.body.material.emissiveIntensity = dk ? 0 : sel ? 1.2 : .85; H.body.material.color.setHex(dk ? 0x55606e : 0xffffff); if (H.mats) H.mats.forEach(x => { x.emissiveIntensity = dk ? 0 : .45; x.color.setHex(dk ? 0x555a66 : 0xffffff); });
     H.win.color.setHex(st.los && st.los[j] ? 0x222833 : 0xffd27a); H.ont.material.emissive.setHex(st.los && st.los[j] ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878); H.ont.material.emissiveIntensity = .5 + .5*Math.abs(Math.sin(T*3 + j)); }
   if (V3.beacon) V3.beacon.visible = Math.sin(T*4) > 0;
   V3.house.forEach((H, j) => { const on = MODE.lens === "today" && st.cl && st.cl[j]; H.badge.visible = !!on; if (on){ H.badge.rotation.y = T*3; H.badge.position.y = H.hh + 3.2 + Math.sin(T*5 + j)*.3; } });
