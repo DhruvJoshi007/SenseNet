@@ -33,7 +33,7 @@ nav a.nl[aria-current=page]{color:var(--ink);background:rgba(255,255,255,.1)}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .page{display:none}
 .page.on{display:block;animation:pin .5s cubic-bezier(.2,.7,.2,1) both}
-.page.off{display:block;animation:pout .22s ease both;position:absolute;left:0;right:0;pointer-events:none}
+.page.off{display:block;animation:pout .3s ease both;position:absolute;left:0;right:0;pointer-events:none}
 @keyframes pin{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes pout{to{opacity:0;transform:translateY(-10px)}}
 .band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
@@ -141,7 +141,7 @@ footer{color:var(--mute);font-size:14px;padding:24px max(4vw,16px) 40px;text-ali
 </style>
 <style>
 [hidden]{display:none!important}
-.vtog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.vtog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:visible;margin-bottom:8px}
 .vtog button{background:transparent;color:var(--mute);border:0;padding:6px 16px;font:600 13px Inter,sans-serif;cursor:pointer}
 .vtog button[aria-pressed=true]{background:var(--ink);color:#0c0f13}
 .stage{position:relative}#tree3{height:520px;position:relative;background:radial-gradient(ellipse at 50% 30%,#14223a,#0b1220);border-radius:8px;overflow:hidden;cursor:grab}
@@ -175,6 +175,30 @@ footer.site a{color:var(--ink);text-decoration:none;border-bottom:1px solid rgba
 @media(prefers-reduced-motion:reduce){#sweep{display:none}}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff3b2f'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%234cc3ff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+/* page transitions: old page blurs and sinks, new page rises out of a soft blur */
+@keyframes pin{0%{opacity:0;transform:translateY(26px) scale(.985);filter:blur(8px)}60%{filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes pout{to{opacity:0;transform:translateY(-14px) scale(.985);filter:blur(6px)}}
+.page.on h2{animation:hin .7s cubic-bezier(.2,.8,.2,1) both}@keyframes hin{from{opacity:0;letter-spacing:.04em;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.page.on .kpis>div,.page.on .tabs button{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.page.on .kpis>div:nth-child(2),.page.on .tabs button:nth-child(2){animation-delay:.05s}.page.on .kpis>div:nth-child(3),.page.on .tabs button:nth-child(3){animation-delay:.1s}.page.on .kpis>div:nth-child(4),.page.on .tabs button:nth-child(4){animation-delay:.15s}
+.page.on .tabs button:nth-child(n+5){animation-delay:.2s}
+/* hover pop-ups */
+.panel,.kpis>div,.ro,.vs>div,.step,.steps>*{transition:transform .28s cubic-bezier(.2,1.4,.4,1),box-shadow .28s,border-color .28s}
+.panel:hover{transform:translateY(-4px) scale(1.008)}
+.kpis>div:hover,.ro:hover,.vs>div:hover,.steps>*:hover{transform:translateY(-6px) scale(1.04);border-color:rgba(76,195,255,.55);box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 24px rgba(76,195,255,.18);z-index:2;position:relative}
+.btn:hover,.chip:hover,.ib:hover,.tabs button:hover,.vtog button:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 22px rgba(76,195,255,.22)}
+.tabs button,.btn,.chip,.ib,.vtog button{transition:transform .22s cubic-bezier(.2,1.6,.4,1),box-shadow .22s,background .2s,border-color .2s}
+nav a.nl:hover{transform:translateY(-1px)}
+.mt tr{transition:background .2s,transform .2s}.mt tr:hover{background:rgba(76,195,255,.08)}
+.mt tr:hover .bar i{filter:brightness(1.35)}
+.legend span,.toc a{transition:transform .2s}.legend span:hover,.toc a:hover{transform:scale(1.06)}
+img,.fig svg{transition:transform .35s cubic-bezier(.2,1,.3,1)}.panel:hover>img{transform:scale(1.015)}
+#sigsvg rect{transition:transform .25s;transform-box:fill-box;transform-origin:center}#sigsvg rect:hover{transform:scale(1.04)}
+[data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0b1220;border:1px solid rgba(76,195,255,.4);color:var(--ink);font:500 12px Inter,sans-serif;padding:6px 9px;border-radius:7px;white-space:nowrap;z-index:30;animation:tipin .22s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tipin{from{opacity:0;transform:translate(-50%,6px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.panel:hover,.kpis>div:hover,.ro:hover{transform:none}}
+</style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -215,23 +239,23 @@ footer.site a{color:var(--ink);text-decoration:none;border-bottom:1px solid rgba
     <div><h2>Pick a fault and watch the port</h2><div class="tabs" id="tabs" role="group" aria-label="Scenario"></div></div>
     <div class="dock" role="group" aria-label="Playback">
       <div class="dockrow">
-        <button id="back" class="ib" type="button" title="Back 15 min" aria-label="Back 15 minutes">&#9664;&#9664;</button>
+        <button id="back" class="ib" data-tip="Back 15 min" type="button" title="Back 15 min" aria-label="Back 15 minutes">&#9664;&#9664;</button>
         <button id="play" type="button">Play</button>
-        <button id="fwd" class="ib" type="button" title="Forward 15 min" aria-label="Forward 15 minutes">&#9654;&#9654;</button>
+        <button id="fwd" class="ib" data-tip="Forward 15 min" type="button" title="Forward 15 min" aria-label="Forward 15 minutes">&#9654;&#9654;</button>
         <span class="clock" id="clock">00:00</span>
       </div>
       <input id="time" type="range" min="0" max="287" value="0" aria-label="Time of day">
       <div class="dockrow small2">
         <label>Speed <select id="speed"><option value="120">0.5x</option><option value="60" selected>1x</option><option value="25">2x</option><option value="10">4x</option></select></label>
-        <button id="jump" class="chip" type="button">Jump to fault</button>
-        <button id="loop" class="chip" type="button" aria-pressed="false">Loop</button>
+        <button id="jump" class="chip" data-tip="Start just before the fault" type="button">Jump to fault</button>
+        <button id="loop" class="chip" data-tip="Replay the day continuously" type="button" aria-pressed="false">Loop</button>
       </div>
     </div>
   </div>
   <div class="console">
     <section class="panel">
       <p class="desc swap" id="desc">Loading telemetry…</p>
-      <div class="vtog" role="group" aria-label="View"><button id="v2" aria-pressed="true">2D</button><button id="v3" aria-pressed="false">3D</button></div>
+      <div class="vtog" role="group" aria-label="View"><button id="v2" aria-pressed="true" data-tip="Network tree view">2D</button><button id="v3" aria-pressed="false" data-tip="Neighbourhood view">3D</button></div>
       <div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden><div class="ctl3"><label><input type="checkbox" id="ltel" checked> Telemetry</label><label><input type="checkbox" id="lpil" checked> Rx pillars</label><label><input type="checkbox" id="llab" checked> Labels</label><button id="v3reset" class="chip">Reset view</button></div>
         <div class="lab3" id="lab3"></div><div class="tip3" id="tip3"></div>
         <div class="key3"><span><i style="background:#2b7fb8"></i>buried fiber, light pulses</span><span><i style="background:#ffb347"></i>Rx telemetry to SenseNet</span><span><i style="background:#50c878"></i>pillar = light lost at home</span><span><i style="background:#ff3b2f"></i>located fault</span><span>drag to orbit · scroll to zoom · click a home</span></div></div>
@@ -484,7 +508,7 @@ function route(){
   document.querySelectorAll("nav a.nl").forEach(a => a.dataset.p === p ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
   if (p === cur) return;
   const next = $("p-" + p), prev = cur && $("p-" + cur);
-  if (prev){ prev.classList.remove("on"); prev.classList.add("off"); setTimeout(() => prev.classList.remove("off"), 230); }
+  if (prev){ prev.classList.remove("on"); prev.classList.add("off"); setTimeout(() => prev.classList.remove("off"), 300); }
   if (cur){ const sw = $("sweep"); sw.classList.remove("go"); void sw.offsetWidth; sw.classList.add("go"); }
   next.classList.add("on"); cur = p; window.scrollTo({top:0});
   if (p !== "demo") stop();
