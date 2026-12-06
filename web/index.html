@@ -909,102 +909,99 @@ function results(R){
 
 </script>
 <script>
-/* Interactive 3D background, "the plant is the sensor": a live PON tree in light. Fibers leave
-   the OLT on the left, split 1:4 into branches, split again to every home (ONT) on the right,
-   with light pulses gliding along them. Your pointer is a disturbance: strands near
-   it bend away and glow amber, the way SenseNet sees a bend. Click or tap to send a shock ripple
-   through the field. On the demo page a fault scenario leaves a red disturbance on the strands. */
+/* Background: "flying down the fiber". The OLT is a bright core at the vanishing point; fibers
+   stream toward you, split 1:4 into bundles and again into single homes, with light pulses
+   rushing past. The whole tree turns slowly. Your pointer bends nearby strands and lights them
+   amber (a bend, as SenseNet sees it); click sends a shock ring down the tree. A live Rx trace
+   runs along the bottom and dips when a disturbance happens. On the demo page a fault turns the
+   affected bundle red. */
 {
 const host = document.getElementById("bg");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (window.THREE){
   const T = THREE, r = new T.WebGLRenderer({antialias: true, alpha: true});
   r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); host.appendChild(r.domElement);
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .1, 300);
-  cam.position.set(0, 0, 60);
-  const NS = innerWidth < 700 ? 64 : 128, NP = 120, X0 = -60, X1 = 46;
-  let seed = 11; const rnd = () => (seed = seed*16807 % 2147483647)/2147483647;
-  const strands = [], pos = new Float32Array(NS*NP*3), col = new Float32Array(NS*NP*3);
-  for (let s = 0; s < NS; s++){
-    const z = -40 + rnd()*48;
-    const br = s % 4;
-    strands.push({br, y: (br - 1.5)*17 + (rnd() - .5)*15, z, a: .6 + rnd()*2.2, f: .03 + rnd()*.05, ph: rnd()*6.28, sp: .2 + rnd()*.5, b: .35 + (z + 40)/48*.65, hot: 0});
-  }
-  // one LineSegments object holds every strand (fast)
-  const idx = [];
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .1, 400); cam.position.set(0, 0, 30);
+  const small = innerWidth < 700, NS = small ? 64 : 128, NP = 90, Z0 = -220, Z1 = 26;
+  let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647)/2147483647;
+  const ss = (u, a, b) => { const q = Math.max(0, Math.min(1, (u - a)/(b - a))); return q*q*(3 - 2*q); };
+  const strands = [];
+  for (let s = 0; s < NS; s++){ const b = s % 4, ang = b*Math.PI/2 + Math.PI/4 + (rnd() - .5)*.9;
+    strands.push({ b, ang, ra: 7 + rnd()*3, rb: 4 + rnd()*12, ab: rnd()*6.283, w: .3 + rnd()*.8, ph: rnd()*6.283, hot: 0, bright: .45 + rnd()*.55 }); }
+  const pos = new Float32Array(NS*NP*3), col = new Float32Array(NS*NP*3), heat = new Float32Array(NS*NP), idx = [];
   for (let s = 0; s < NS; s++) for (let p = 0; p < NP - 1; p++) idx.push(s*NP + p, s*NP + p + 1);
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setIndex(idx);
-  scene.add(new T.LineSegments(g, new T.LineBasicMaterial({vertexColors: true, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false})));
-  // light pulses riding the strands
-  const NPU = innerWidth < 700 ? 60 : 140, ppos = new Float32Array(NPU*3), pcol = new Float32Array(NPU*3), pulses = [];
-  for (let i = 0; i < NPU; i++) pulses.push({s: Math.floor(rnd()*NS), u: rnd(), v: .04 + rnd()*.08});
-  const pg = new T.BufferGeometry(); pg.setAttribute("position", new T.BufferAttribute(ppos, 3)); pg.setAttribute("color", new T.BufferAttribute(pcol, 3));
-  const dot = document.createElement("canvas"); dot.width = dot.height = 64; { const c = dot.getContext("2d"), gr = c.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.3,"rgba(255,255,255,.5)"); gr.addColorStop(1,"rgba(255,255,255,0)"); c.fillStyle = gr; c.fillRect(0,0,64,64); }
-  scene.add(new T.Points(pg, new T.PointsMaterial({size: 2.4, map: new T.CanvasTexture(dot), vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false})));
-  // nodes: OLT (left), four 1:N splitters, one ONT per strand (right)
-  const NN = 1 + 4 + NS, npos = new Float32Array(NN*3), ncol = new Float32Array(NN*3), nsize = [];
-  const ng = new T.BufferGeometry(); ng.setAttribute("position", new T.BufferAttribute(npos, 3)); ng.setAttribute("color", new T.BufferAttribute(ncol, 3));
-  scene.add(new T.Points(ng, new T.PointsMaterial({size: 4.2, map: new T.CanvasTexture(dot), vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false})));
-  let page = "home", fault = null, tx = 0, ty = 0, mx = 0, my = 0, active = 0, ripples = [];
-  window.bgFault = lvl => { fault = lvl; };
-  window.bgPage = p => { page = p; };
-  const hit = new T.Vector3(999, 999, 0), want = new T.Vector3(999, 999, 0), ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0);
-  const toWorld = (cx, cy, out) => { ray.setFromCamera({x: cx/innerWidth*2 - 1, y: -(cy/innerHeight)*2 + 1}, cam); ray.ray.intersectPlane(plane, out); };
-  addEventListener("pointermove", e => { tx = e.clientX/innerWidth - .5; ty = e.clientY/innerHeight - .5; toWorld(e.clientX, e.clientY, want); active = 1; }, {passive: true});
-  addEventListener("pointerdown", e => { const p = new T.Vector3(); toWorld(e.clientX, e.clientY, p); ripples.push({x: p.x, y: p.y, t: 0}); if (ripples.length > 4) ripples.shift(); }, {passive: true});
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setIndex(idx);
+  const root = new T.Group(); root.position.set(innerWidth < 700 ? 0 : 34, 4, 0); scene.add(root);
+  root.add(new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
+  const dot = document.createElement("canvas"); dot.width = dot.height = 64; { const c = dot.getContext("2d"), gr = c.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.25,"rgba(255,255,255,.55)"); gr.addColorStop(1,"rgba(255,255,255,0)"); c.fillStyle = gr; c.fillRect(0,0,64,64); }
+  const tex = new T.CanvasTexture(dot), PM = sz => new T.PointsMaterial({ size: sz, map: tex, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+  const NPU = small ? 90 : 220, ppos = new Float32Array(NPU*3), pcol = new Float32Array(NPU*3), pulses = [];
+  for (let i = 0; i < NPU; i++) pulses.push({ s: Math.floor(rnd()*NS), u: rnd(), v: .08 + rnd()*.1 });
+  const pg = new T.BufferGeometry(); pg.setAttribute("position", new T.BufferAttribute(ppos, 3)); pg.setAttribute("color", new T.BufferAttribute(pcol, 3)); root.add(new T.Points(pg, PM(1.6)));
+  // OLT core + splitter nodes
+  const ng = new T.BufferGeometry(), npos = new Float32Array(5*3), ncol = new Float32Array(5*3);
+  ng.setAttribute("position", new T.BufferAttribute(npos, 3)); ng.setAttribute("color", new T.BufferAttribute(ncol, 3)); root.add(new T.Points(ng, PM(9)));
+  const halo = new T.Mesh(new T.RingGeometry(5, 5.4, 64), new T.MeshBasicMaterial({ color: 0x4cc3ff, transparent: true, opacity: .4, blending: T.AdditiveBlending, depthWrite: false })); halo.position.z = Z0 + 2; root.add(halo);
+  // dust for depth
+  const ND = small ? 300 : 700, dpos = new Float32Array(ND*3), dcol = new Float32Array(ND*3);
+  for (let i = 0; i < ND; i++){ dpos.set([(rnd()-.5)*160, (rnd()-.5)*100, Z0 + rnd()*(Z1 - Z0)], i*3); const v = .08 + rnd()*.15; dcol.set([v*.6, v*.8, v], i*3); }
+  const dg = new T.BufferGeometry(); dg.setAttribute("position", new T.BufferAttribute(dpos, 3)); dg.setAttribute("color", new T.BufferAttribute(dcol, 3)); scene.add(new T.Points(dg, PM(.7)));
+  // Rx trace canvas (2D overlay at the bottom)
+  const tr = document.createElement("canvas"); tr.style.cssText = "position:absolute;left:0;right:0;bottom:0;width:100%;height:110px;pointer-events:none;opacity:.75"; host.appendChild(tr);
+  const trc = tr.getContext("2d"), hist = new Float32Array(400);
+  let page = "home", fault = null, tx = 0, ty = 0, mx = 0, my = 0, px = 9, py = 9, active = 0, ripples = [], spin = 0, dist = 0;
+  window.bgFault = l => { fault = l; }; window.bgPage = p => { page = p; };
+  addEventListener("pointermove", e => { tx = e.clientX/innerWidth - .5; ty = e.clientY/innerHeight - .5; px = tx*2; py = -ty*2; active = 1; }, { passive: true });
+  addEventListener("pointerdown", () => { ripples.push({ t: 0 }); if (ripples.length > 3) ripples.shift(); }, { passive: true });
   document.addEventListener("pointerleave", () => { active = 0; });
-  const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); };
+  const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); tr.width = innerWidth*Math.min(2, devicePixelRatio||1); tr.height = 110*Math.min(2, devicePixelRatio||1); };
   addEventListener("resize", size); size();
-  const BLUE = [.25, .55, 1], CYAN = [.55, .9, 1], AMB = [1, .62, .18], RED = [1, .2, .15];
-  const yAt = new Float32Array(NS*NP), heat = new Float32Array(NS*NP);
-  let last = performance.now(), run = true;
+  const BLUE = [.22, .5, 1], CYAN = [.6, .92, 1], AMB = [1, .62, .18], RED = [1, .18, .12];
+  const v3 = new T.Vector3(), ZA = new T.Vector3(0, 0, 1); let last = performance.now(), run = true;
   document.addEventListener("visibilitychange", () => { run = !document.hidden; if (run){ last = performance.now(); requestAnimationFrame(loop); } });
+  const faultB = () => fault === "feeder" ? -1 : fault === "branch" ? 1 : fault === "drop" ? 2 : null;
   function loop(now){
-    if (!run) return;
-    const dt = Math.min(.05, (now - last)/1000), tm = reduce ? 0 : now/1000; last = now;
-    hit.lerp(want, .15); mx += (tx - mx)*.04; my += (ty - my)*.04;
-    ripples.forEach(rp => rp.t += dt); ripples = ripples.filter(rp => rp.t < 3);
-    const bad = page === "demo" && fault, fx = 18, fy = 6;   // where the demo fault sits
-    for (let s = 0; s < NS; s++){
-      const st = strands[s], scale = 1 + (-st.z)/60;
-      for (let p = 0; p < NP; p++){
-        const u = p/(NP - 1), x = (X0 + u*(X1 - X0))*scale;
-        const ss = (a, b) => { const q = Math.max(0, Math.min(1, (u - a)/(b - a))); return q*q*(3 - 2*q); };
-        const by = (st.br - 1.5)*17, base = by*ss(.12, .3) + (st.y - by)*ss(.45, .65);
-        const wav = ss(.05, .5);
-        let y = base*scale + (Math.sin(x*st.f + tm*st.sp + st.ph)*st.a + Math.sin(x*.011 - tm*.3)*3)*wav;
-        let h = 0;
-        const dx = x - hit.x, dy = y - hit.y, d2 = dx*dx + dy*dy, near = Math.exp(-d2/60)*active*(st.z > -18 ? 1 : .4);
-        y += (dy >= 0 ? 1 : -1)*near*5; h = Math.max(h, near);
-        for (const rp of ripples){ const d = Math.hypot(x - rp.x, y - rp.y), w = Math.exp(-((d - rp.t*40)**2)/30)*(1 - rp.t/3); y += Math.sin(d*.4)*w*2.5; h = Math.max(h, w*1.2); }
-        if (bad){ const fd = Math.exp(-((x - fx)**2 + (y - fy)**2)/90); h = Math.max(h, fd*(.7 + .3*Math.sin(tm*8))); y += fd*Math.sin(tm*20 + x)*.6; }
-        if (u > .3) st.hot = Math.max(st.hot, h);       // disturbance reaches every home downstream
-        const k = (s*NP + p), i3 = k*3;
-        pos[i3] = x; pos[i3 + 1] = y; pos[i3 + 2] = st.z; yAt[k] = y; heat[k] = h;
-        const hot = bad && h > .35 ? RED : AMB, b = st.b*(.55 + .45*Math.sin(u*3.14));
-        for (let c = 0; c < 3; c++) col[i3 + c] = (BLUE[c]*(1 - Math.min(1, h)) + hot[c]*Math.min(1, h)*1.6)*b*.55;
-      }
-    }
-    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
-    { const set = (n, k, c, m) => { npos.set([pos[k*3], yAt[k], pos[k*3 + 2]], n*3); ncol.set(c.map(v => v*m), n*3); };
-      set(0, 0, [1, 1, 1], 1.2);
-      for (let b = 0; b < 4; b++){ const s0 = strands.findIndex(q => q.br === b && q.z > -12); set(1 + b, Math.max(0, s0)*NP + Math.round(.3*(NP - 1)), CYAN, .9); }
-      for (let q = 0; q < NS; q++){ const st = strands[q], h = Math.min(1, st.hot), hot = bad && h > .35 ? RED : AMB;
-        set(5 + q, q*NP + NP - 1, [0, 1, 2].map(c => CYAN[c]*(1 - h) + hot[c]*h*1.4), st.b*(.5 + h));
-        st.hot *= Math.pow(.25, dt); }
-      ng.attributes.position.needsUpdate = true; ng.attributes.color.needsUpdate = true; }
-    pulses.forEach((pu, i) => {
-      pu.u += reduce ? 0 : dt*pu.v*.6; if (pu.u >= 1){ pu.u = 0; pu.s = Math.floor(Math.random()*NS); }
-      const f = pu.u*(NP - 1), p = Math.min(NP - 2, Math.floor(f)), w = f - p, k = pu.s*NP + p, st = strands[pu.s];
-      ppos[i*3] = pos[k*3]*(1 - w) + pos[(k + 1)*3]*w; ppos[i*3 + 1] = yAt[k]*(1 - w) + yAt[k + 1]*w; ppos[i*3 + 2] = st.z;
-      const h = Math.min(1, heat[k]), hot = bad && h > .35 ? RED : AMB, fade = Math.sin(pu.u*3.14)*st.b;
-      for (let c = 0; c < 3; c++) pcol[i*3 + c] = (CYAN[c]*(1 - h) + hot[c]*h)*fade;
-    });
-    pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
-    cam.position.x = mx*14; cam.position.y = -my*9 + (page === "home" ? 0 : 4);
-    cam.lookAt(0, 0, -10);
+    if (!run) return; const dt = Math.max(0, Math.min(.05, (now - last)/1000)), tm = reduce ? 0 : now/1000; last = now;
+    mx += (tx - mx)*.04; my += (ty - my)*.04; spin += dt*.035; root.rotation.z = spin;
+    ripples.forEach(q => q.t += dt); ripples = ripples.filter(q => q.t < 2.5);
+    const bad = page === "demo" && fault, fb = faultB(); let dsum = 0;
+    const proj = (x, y, z) => { v3.set(x, y, z).applyAxisAngle(ZA, spin).add(root.position).project(cam); return v3; };
+    for (let s = 0; s < NS; s++){ const st = strands[s];
+      for (let p = 0; p < NP; p++){ const u = p/(NP - 1), z = Z0 + (Z1 - Z0)*Math.pow(u, 1.6);
+        const a1 = ss(u, .18, .42), a2 = ss(u, .5, .85);
+        let rad = st.ra*a1*(1 + u*3) + st.rb*a2*(1 + u*2.2), ang = st.ang + (st.ab - st.ang)*a2*.25;
+        rad += Math.sin(u*9 + tm*st.w + st.ph)*.6*u;
+        let x = Math.cos(ang)*rad, y = Math.sin(ang)*rad, h = 0;
+        if (u > .35){ const P = proj(x, y, z); const d2 = (P.x - px)**2*(cam.aspect**2) + (P.y - py)**2; const near = Math.exp(-d2/.035)*active;
+          if (near > .01){ const f = 1 + near*.25; x *= f; y *= f; h = near; } }
+        for (const q of ripples){ const w = Math.exp(-((u - q.t/2.2)**2)/.004)*(1 - q.t/2.5); h = Math.max(h, w); rad = 1 + w*.15; x *= rad; y *= rad; }
+        if (bad){ const hit = fb === -1 ? u > .12 : fb === 1 ? st.b === 1 && u > .3 : st.b === 1 && s % 8 === 5 && u > .6; if (hit) h = Math.max(h, .75 + .25*Math.sin(tm*6 - u*20)); }
+        if (u > .5) st.hot = Math.max(st.hot, h);
+        const k = s*NP + p, i3 = k*3; pos[i3] = x; pos[i3+1] = y; pos[i3+2] = z; heat[k] = h; dsum += h;
+        const hot = bad && h > .5 ? RED : AMB, fade = st.bright*ss(u, 0, .15)*(1 - ss(u, .8, 1))*.42, m = Math.min(1, h);
+        for (let c = 0; c < 3; c++) col[i3+c] = (BLUE[c]*(1 - m) + hot[c]*m*1.5)*fade;
+      } st.hot *= Math.pow(.3, dt); }
+    g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+    pulses.forEach((q, i) => { q.u += reduce ? 0 : dt*q.v*(.6 + q.u); if (q.u >= 1){ q.u = 0; q.s = Math.floor(Math.random()*NS); }
+      const f = q.u*(NP - 1), p = Math.min(NP - 2, Math.floor(f)), w = f - p, k = q.s*NP + p, st = strands[q.s];
+      for (let c = 0; c < 3; c++) ppos[i*3+c] = pos[k*3+c]*(1 - w) + pos[(k+1)*3+c]*w;
+      const h = Math.min(1, heat[k]), hot = bad && h > .5 ? RED : AMB, fd = ss(q.u, 0, .1)*(1 - ss(q.u, .85, 1))*st.bright;
+      for (let c = 0; c < 3; c++) pcol[i*3+c] = (CYAN[c]*(1 - h) + hot[c]*h)*fd; });
+    pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
+    { const pulse = .8 + .2*Math.sin(tm*2.4); npos.set([0, 0, Z0], 0); ncol.set([pulse, pulse, pulse*1.1], 0);
+      for (let b = 0; b < 4; b++){ const a = b*Math.PI/2 + Math.PI/4, u = .45, z = Z0 + (Z1 - Z0)*Math.pow(u, 1.6), rr = 8.5*(1 + u*3);
+        npos.set([Math.cos(a)*rr, Math.sin(a)*rr, z], 3 + b*3); const red = bad && (fb === -1 || b === 1); ncol.set(red ? [1, .25, .2] : [.45, .85, 1], 3 + b*3); }
+      ng.attributes.position.needsUpdate = ng.attributes.color.needsUpdate = true;
+      const hs = 1 + ((tm*.6) % 1)*3; halo.scale.set(hs, hs, 1); halo.material.opacity = .45*(1 - (tm*.6) % 1); halo.material.color.setHex(bad ? 0xff3b2f : 0x4cc3ff); }
+    cam.position.x = mx*10; cam.position.y = -my*7; cam.lookAt(0, 0, -60);
     r.render(scene, cam);
+    // Rx trace: the sum of disturbance becomes a dip in "received power"
+    dist += ((dsum/(NS*NP))*60 - dist)*.1; hist.copyWithin(0, 1); hist[hist.length - 1] = dist + (Math.random() - .5)*.25;
+    { const W = tr.width, H = tr.height, sc = W/hist.length; trc.clearRect(0, 0, W, H);
+      const gr = trc.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "rgba(76,195,255,0)"); gr.addColorStop(.6, "rgba(76,195,255,.55)"); gr.addColorStop(1, bad ? "rgba(255,59,47,.9)" : "rgba(160,230,255,.9)");
+      trc.strokeStyle = gr; trc.lineWidth = 1.6*(W/innerWidth); trc.beginPath();
+      for (let i = 0; i < hist.length; i++){ const yy = H*.35 + Math.min(H*.55, hist[i]*H*.12); i ? trc.lineTo(i*sc, yy) : trc.moveTo(0, yy); } trc.stroke();
+      trc.fillStyle = "rgba(160,190,230,.45)"; trc.font = `${11*(W/innerWidth)}px Inter,sans-serif`; trc.textAlign = "right"; trc.fillText("live Rx trace · move or click to disturb", W - 16*(W/innerWidth), H*.2); }
     if (!reduce) requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
