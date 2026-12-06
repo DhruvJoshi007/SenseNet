@@ -199,6 +199,68 @@ img,.fig svg{transition:transform .35s cubic-bezier(.2,1,.3,1)}.panel:hover>img{
 @keyframes tipin{from{opacity:0;transform:translate(-50%,6px) scale(.9)}}
 @media(prefers-reduced-motion:reduce){.panel:hover,.kpis>div:hover,.ro:hover{transform:none}}
 </style>
+<style>
+.vtog{margin-right:8px}.cpt{background:#0c0f13;color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:6px 8px;font:500 13px Inter,sans-serif;margin:0 8px 8px 0;vertical-align:top}
+.fsb{vertical-align:top;margin-bottom:8px}
+.fnbox{position:absolute;right:10px;bottom:46px;z-index:3;background:rgba(11,18,32,.86);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--mute);min-width:190px;pointer-events:none;transition:box-shadow .3s}
+.fnbox.glow{box-shadow:0 0 0 2px #4cc3ff,0 0 30px rgba(76,195,255,.45)}
+.fnbox b{color:var(--ink);font-weight:600}.fnrow{display:grid;grid-template-columns:56px 1fr 34px;gap:6px;align-items:center;margin-top:4px}
+.fnbar{position:relative;height:7px;background:rgba(255,255,255,.08);border-radius:4px}.fnbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .3s,background .3s}
+.fnbar::after{content:"";position:absolute;left:80%;top:-3px;bottom:-3px;width:1px;background:#ff3b2f}
+.cptcard{position:absolute;left:12px;top:56px;z-index:4;max-width:330px;background:rgba(11,18,32,.94);border:1px solid rgba(76,195,255,.45);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5);animation:tipin .3s cubic-bezier(.2,1.4,.4,1)}
+.cptcard h4{margin:0 0 4px;font:700 14px Inter,sans-serif;color:#4cc3ff}.cptcard .x{float:right;cursor:pointer;color:var(--mute);border:0;background:none;font-size:16px;pointer-events:auto}
+.modetag{position:absolute;left:10px;top:10px;z-index:3;font:700 11.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:rgba(80,200,120,.18);color:#50c878;pointer-events:none}
+.modetag.f{background:rgba(255,59,47,.18);color:#ff6b5f}.modetag.t{background:rgba(255,179,71,.18);color:#ffb347}
+#tree3 .ctl3{top:44px}
+#vizpanel:fullscreen{background:#0b1220;padding:16px 22px;overflow:auto;border-radius:0;transform:none!important}
+#vizpanel:fullscreen .stage #tree{min-height:calc(100vh - 210px)}#vizpanel:fullscreen #treesvg{height:calc(100vh - 210px)}
+#vizpanel:fullscreen #tree3{height:calc(100vh - 170px)}#vizpanel:fullscreen .vs,#vizpanel:fullscreen .legend{display:none}
+#vizpanel:fullscreen .fnbox{font-size:13px;min-width:240px}
+</style>
+<style>
+/* ---- 2D / 3D console layout ---- */
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;margin:4px 0 10px;border:1px solid var(--rule);border-radius:12px;background:rgba(0,0,0,.22)}
+.vbar .vtog,.vbar .cpt,.vbar .fsb{margin:0}.vbar .fsb{margin-left:auto}
+.vtog{border-radius:9px;background:rgba(255,255,255,.03)}.vtog button{padding:7px 14px;border-radius:7px;margin:2px}
+.vtog button[aria-pressed=true]{box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.stagewrap{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;align-items:stretch}
+@media(max-width:1100px){.stagewrap{grid-template-columns:1fr}}
+.stage{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,rgba(76,195,255,.07),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 28px)}
+.stage #tree{padding:6px}
+.side{display:flex;flex-direction:column;gap:10px}
+.side .fnbox{position:static;min-width:0;font-size:12px}
+.cnt{border:1px solid var(--rule);border-radius:10px;padding:10px;background:rgba(11,18,32,.6);font-size:12px;color:var(--mute);display:grid;gap:8px}
+.cnt div{display:flex;justify-content:space-between;align-items:baseline}.cnt b{font:800 22px "Inter Tight",sans-serif;color:var(--ink);transition:color .3s}
+.cnt .g b{color:#50c878}.cnt .a b{color:#ffb347}.cnt .r b{color:#ff3b2f}
+#treesvg [stroke="rgb(255, 59, 47)"]{filter:drop-shadow(0 0 4px rgba(255,59,47,.8))}
+#treesvg path[fill="rgb(243, 168, 59)"]{filter:drop-shadow(0 0 4px rgba(243,168,59,.7))}
+#treesvg text{font:500 12px Inter,sans-serif}
+#vizpanel:fullscreen .stagewrap{grid-template-columns:minmax(0,1fr) 260px}
+/* ---- theme toggle ---- */
+.themebtn{flex:none;position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;margin-left:8px;overflow:hidden;font-size:18px}
+.themebtn span{position:absolute;inset:0;display:grid;place-items:center;transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .3s}
+.themebtn .sun{transform:translateY(120%) rotate(-90deg);opacity:0}html.light .themebtn .sun{transform:none;opacity:1}html.light .themebtn .moon{transform:translateY(-120%) rotate(90deg);opacity:0}
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .6s ease,color .6s ease,border-color .6s ease,fill .6s,stroke .6s!important}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+/* ---- light theme ---- */
+html.light{color-scheme:light;--bg:#eef2f7;--panel:rgba(255,255,255,.86);--solid:#ffffff;--ink:#0f1722;--mute:#55616e;--rule:#d3dbe4;--ok:#8a98a6;--glow:0 1px 0 rgba(0,0,0,.03),0 14px 34px rgba(30,50,80,.12)}
+html.light #bg{filter:invert(1) hue-rotate(180deg) saturate(1.3);opacity:.55;background:none}
+html.light nav{background:rgba(245,248,252,.8)}
+html.light nav a.nl:hover{background:rgba(0,0,0,.05)}html.light nav a.nl[aria-current=page]{background:rgba(0,0,0,.07)}
+html.light .dock,html.light .vbar,html.light .cnt,html.light .fnbox,html.light .ctl3,html.light .tip3,html.light .cptcard{background:rgba(255,255,255,.92)}
+html.light .cpt,html.light .small2 select{background:#fff;color:var(--ink)}
+html.light .ro,html.light .code{background:rgba(0,0,0,.04)}
+html.light .stage{background:radial-gradient(ellipse at 50% 0%,rgba(76,140,255,.08),transparent 60%),repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1px,transparent 1px 28px),#f7f9fc}
+html.light .dock #play,html.light .ctl button,html.light .vtog button[aria-pressed=true],html.light .chip[aria-pressed=true]{background:#0f1722;color:#fff}
+html.light .fnbar,html.light .bar{background:rgba(0,0,0,.08)}
+html.light footer.site{background:rgba(245,248,252,.85)}
+html.light .mt td,html.light .mt th{border-color:rgba(0,0,0,.08)}
+html.light .alert{background:rgba(255,59,47,.07)}
+html.light #fib{background:#0b1220;border-radius:8px}
+html.light .tabs button[aria-pressed=true]{background:#0f1722!important;color:#fff!important;border-color:#0f1722}
+.key3{color:#b8c2cf!important}
+html.light #vizpanel:fullscreen{background:#eef2f7}
+</style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -214,6 +276,7 @@ img,.fig svg{transition:transform .35s cubic-bezier(.2,1,.3,1)}.panel:hover>img{
   <a class="nl" href="#data" data-p="data">Database</a>
   <a class="nl" href="#limits" data-p="limits">Limits</a>
   <a class="nl" href="#record" data-p="record">Record</a>
+  <button id="theme" class="themebtn" type="button" aria-label="Switch light or dark mode" data-tip="Light / dark"><span class="sun">☀</span><span class="moon">☾</span></button>
 </nav>
 
 <main id="pages">
@@ -253,13 +316,17 @@ img,.fig svg{transition:transform .35s cubic-bezier(.2,1,.3,1)}.panel:hover>img{
     </div>
   </div>
   <div class="console">
-    <section class="panel">
+    <section class="panel" id="vizpanel">
       <p class="desc swap" id="desc">Loading telemetry…</p>
-      <div class="vtog" role="group" aria-label="View"><button id="v2" aria-pressed="true" data-tip="Network tree view">2D</button><button id="v3" aria-pressed="false" data-tip="Neighbourhood view">3D</button></div>
-      <div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden><div class="ctl3"><label><input type="checkbox" id="ltel" checked> Telemetry</label><label><input type="checkbox" id="lpil" checked> Rx pillars</label><label><input type="checkbox" id="llab" checked> Labels</label><button id="v3reset" class="chip">Reset view</button></div>
+      <div class="vbar"><div class="vtog" role="group" aria-label="View"><button id="v2" aria-pressed="true" data-tip="Network tree view">2D</button><button id="v3" aria-pressed="false" data-tip="Neighbourhood view">3D</button></div>
+      <div class="vtog" role="group" aria-label="Fault state"><button id="mFault" aria-pressed="true" data-tip="The selected fault scenario">With fault</button><button id="mHealthy" aria-pressed="false" data-tip="Same moment on a normal day">Without fault</button></div>
+      <div class="vtog" role="group" aria-label="Lens"><button id="lSN" aria-pressed="true" data-tip="Topology-correlated root cause">SenseNet</button><button id="lToday" aria-pressed="false" data-tip="Per-ONT 3 dB threshold alarms only">Today's NMS</button></div>
+      <select id="concept" class="cpt" aria-label="Explain a concept"><option value="">Explain a concept…</option><option value="topo">Splitter correlation (where)</option><option value="silent">Silence is data (cut / LOS)</option><option value="below">Below the 3 dB alarm (bend)</option><option value="common">Temperature is common to all</option><option value="type">ML names the fault type</option><option value="cost">No new hardware</option></select>
+      <button id="fsbtn" class="chip fsb" type="button" data-tip="View the whole area">⛶ Full screen</button></div>
+      <div class="stagewrap"><div class="stage" id="stage"><div class="fig" id="tree"><svg id="treesvg" role="img" aria-label="PON tree with live status"></svg></div><div id="tree3" hidden><div class="ctl3"><label><input type="checkbox" id="ltel" checked> Telemetry</label><label><input type="checkbox" id="lpil" checked> Rx pillars</label><label><input type="checkbox" id="llab" checked> Labels</label><button id="v3reset" class="chip">Reset view</button></div>
         <div class="lab3" id="lab3"></div><div class="tip3" id="tip3"></div>
         <div class="key3"><span><i style="background:#2b7fb8"></i>buried fiber, light pulses</span><span><i style="background:#ffb347"></i>Rx telemetry to SenseNet</span><span><i style="background:#50c878"></i>pillar = light lost at home</span><span><i style="background:#ff3b2f"></i>located fault</span><span>drag to orbit · scroll to zoom · click a home</span></div></div>
-      <div class="flash" id="flash"></div><div class="toast" id="toast"></div></div>
+      <div class="flash" id="flash"></div><div class="cptcard" id="cptcard" hidden></div><div class="modetag" id="modetag"></div><div class="toast" id="toast"></div></div><aside class="side"><div class="fnbox" id="fnbox"></div><div class="cnt" id="cnt"></div></aside></div>
       <div class="vs" id="vs"><div><span>Classic alarm (today)</span><b id="vsa">waiting</b></div><div><span>SenseNet</span><b id="vsb">waiting</b></div></div>
       <div class="legend">
         <span><i style="background:var(--red)"></i>SenseNet root-cause segment</span>
@@ -525,7 +592,7 @@ const col = n => { probe.style.color = `var(${n})`; return getComputedStyle(prob
 const hhmm = h => String(Math.floor(h)).padStart(2,"0") + ":" + String(Math.round((h%1)*60)%60).padStart(2,"0");
 const tOf = i => (i + 1) * D.step_min / 60;
 
-function activeAlerts(h){ return S.alerts.filter(a => a.t_start_h <= h && h <= a.t_last_h + 0.5); }
+function activeAlerts(h){ if (MODE.lens === "today") return []; return S.alerts.filter(a => a.t_start_h <= h && h <= a.t_last_h + 0.5); }
 
 function drawTree(){
   const svg = $("treesvg"), W = svg.clientWidth, H = svg.clientHeight; if (!W || !D) return;
@@ -628,7 +695,9 @@ function tween(el, to){
   const t0 = performance.now(); const step = now => { const p = Math.max(0, Math.min(1, (now - t0)/450)), e = 1 - (1-p)**3;
     el.textContent = Math.round(from + (to - from)*e); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
-function render(){ readouts(); drawTree(); drawRx(); drawLoss(); drawSig(); fx(); if (V3.on) upd3(); }
+function render(){ readouts(); drawRx(); drawLoss(); drawSig(); fx();
+  const keep = S; if (MODE.healthy) S = D.scenarios.find(s => !s.truth.length) || S;
+  drawTree(); if (V3.on) upd3(); fnPanel(); counts(); S = keep; modeTag(); }
 
 function pick(i){
   S = D.scenarios[i];
@@ -758,7 +827,8 @@ function init3(){
     const ont = new THREE.Mesh(new THREE.BoxGeometry(.12, .4, .3), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x50c878, emissiveIntensity: .6 })); ont.position.set(fx*(w/2 + .07), 1, 1.2); g.add(ont);
     if (j % 4 === 1) tree(p.x - fx*2.3, p.z + 2.6, .8);
     const pil = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 1, 12), new THREE.MeshBasicMaterial({ color: 0x50c878, transparent: true, opacity: .85 })); pil.position.y = hh + 2.2; g.add(pil);
-    body.userData.j = j; roof.userData.j = j; hit.push(body, roof); sc.add(g); V3.house.push({ g, body, roof, win: winM, ont, hh }); V3.pil.push(pil);
+    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(.6), new THREE.MeshBasicMaterial({ color: 0xff3b2f })); badge.position.y = hh + 3.2; badge.visible = false; g.add(badge);
+    body.userData.j = j; roof.userData.j = j; hit.push(body, roof); sc.add(g); V3.house.push({ g, body, roof, win: winM, ont, hh, badge }); V3.pil.push(pil);
   }
   for (let b = 0; b < nb; b++){ const c = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2, 1), M(0x8a94a6)); c.position.copy(CAB(b)).add(new THREE.Vector3(1.6, 1, 0)); sc.add(c); }
   const spc = new THREE.Mesh(new THREE.BoxGeometry(2, 2.6, 1.4), M(0xa9b3c6)); spc.position.copy(SP).add(new THREE.Vector3(2, 1.3, 0)); sc.add(spc);
@@ -844,6 +914,7 @@ function tick3(dt, T){
     const sel = V3.sel === j || V3.hov === j; H.body.material.emissive.setHex(sel ? 0x334466 : 0x000000);
     H.win.color.setHex(st.los && st.los[j] ? 0x222833 : 0xffd27a); H.ont.material.emissive.setHex(st.los && st.los[j] ? 0xff3b2f : st.fl && st.fl[j] ? 0xffb347 : 0x50c878); H.ont.material.emissiveIntensity = .5 + .5*Math.abs(Math.sin(T*3 + j)); }
   if (V3.beacon) V3.beacon.visible = Math.sin(T*4) > 0;
+  V3.house.forEach((H, j) => { const on = MODE.lens === "today" && st.cl && st.cl[j]; H.badge.visible = !!on; if (on){ H.badge.rotation.y = T*3; H.badge.position.y = H.hh + 3.2 + Math.sin(T*5 + j)*.3; } });
   // tubes
   const setT = (m, bad) => { m.material.color.setHex(bad ? 0xff3b2f : 0x2b7fb8); m.material.emissive.setHex(bad ? 0x5a0f0a : 0x0b3350); m.material.emissiveIntensity = bad ? 1 + .6*Math.sin(T*6) : 1; };
   setT(V3.feeder, red.has("feeder")); V3.br.forEach((m, b) => setT(m, red.has("feeder") || red.has("branch_"+b)));
@@ -875,8 +946,8 @@ function tick3(dt, T){
 }
 function upd3(){
   if (!V3.r) return; const h = tOf(k), act = activeAlerts(h), per = D.onts_per_branch, N = D.n_branches*per, tr = S.truth[0];
-  const rx = [], los = [], fl = []; for (let j = 0; j < N; j++){ const v = S.rx[j][k]; los.push(v < -39); rx.push(v < -39 ? 6 : baseOf(j) - v); fl.push(S.flags[j][k] === "1"); }
-  const a = act[0]; const st = { red: new Set(act.map(x => x.segment)), cut: act.some(x => x.type === "cut"), rx, los, fl, alert: !!a };
+  const rx = [], los = [], fl = [], cl = []; for (let j = 0; j < N; j++){ cl.push(S.classic[j][k] === "1"); const v = S.rx[j][k]; los.push(v < -39); rx.push(v < -39 ? 6 : baseOf(j) - v); fl.push(S.flags[j][k] === "1"); }
+  const a = act[0]; const st = { red: new Set(act.map(x => x.segment)), cut: act.some(x => x.type === "cut"), rx, los, fl, cl, alert: !!a };
   if (a){ st.fp = faultPos(a); st.labHtml = `<b>${esc(a.id)} · ${esc(a.label.split(":")[0])}</b><br>${esc(a.segment.replace("_"," "))} · ${a.onts.length} homes · conf ${a.confidence.toFixed(2)}`;
     if (V3.follow){ V3.cs.want.copy(st.fp); V3.cs.wantR = 55; } }
   else if (V3.follow){ V3.cs.want.set(0, 0, 0); V3.cs.wantR = 92; }
@@ -886,6 +957,61 @@ function upd3(){
 function view(three){ V3.on = three; $("v2").setAttribute("aria-pressed", !three); $("v3").setAttribute("aria-pressed", three);
   $("tree").hidden = three; $("tree3").hidden = !three; if (three){ init3(); upd3(); } else drawTree(); }
 $("v2").addEventListener("click", () => view(false)); $("v3").addEventListener("click", () => view(true));
+
+/* ---- view modes, concepts, full screen ---- */
+const MODE = { healthy: false, lens: "sensenet" };
+function seg2(a, b, on){ $(a).setAttribute("aria-pressed", on); $(b).setAttribute("aria-pressed", !on); }
+$("mFault").onclick = () => { MODE.healthy = false; seg2("mFault","mHealthy",true); render(); };
+$("mHealthy").onclick = () => { MODE.healthy = true; seg2("mFault","mHealthy",false); render(); };
+$("lSN").onclick = () => { MODE.lens = "sensenet"; seg2("lSN","lToday",true); render(); };
+$("lToday").onclick = () => { MODE.lens = "today"; seg2("lSN","lToday",false); render(); };
+function modeTag(){ const t = $("modetag"); t.className = "modetag" + (MODE.healthy ? "" : " f") + (MODE.lens === "today" ? " t" : "");
+  t.textContent = (MODE.healthy ? "Normal day" : "Fault: " + S.name) + " · " + (MODE.lens === "today" ? "today's per-ONT alarms" : "SenseNet view"); }
+function fnPanel(){
+  const nb = D.n_branches, per = D.onts_per_branch, n = nb*per, f = j => S.flags[j][k] === "1";
+  let all = 0; for (let j = 0; j < n; j++) all += f(j);
+  const row = (name, v) => `<div class="fnrow"><span>${name}</span><div class="fnbar"><i style="width:${(v*100).toFixed(0)}%;background:${v >= .8 ? "#ff3b2f" : v > 0 ? "#ffb347" : "#50c878"}"></i></div><b>${(v*100).toFixed(0)}%</b></div>`;
+  let g = `<b>f(n): share of homes anomalous</b><br>red line = 80% → blame this segment` + row("Feeder", all/n);
+  for (let b = 0; b < nb; b++){ let c = 0; for (let j = b*per; j < (b+1)*per; j++) c += f(j); g += row("Branch " + b, c/per); }
+  $("fnbox").innerHTML = g;
+}
+const CPT = {
+  topo: ["Splitter correlation", "A loss on one fiber segment dims every home below it and no other. SenseNet measures f(n), the share of anomalous homes under each node. When a branch crosses 80% it is blamed, not the 8 homes one by one. Watch the f(n) panel."],
+  silent: ["Silence is data", "On a cut, the homes below the break stop reporting light (loss of signal). In 3D their telemetry stops and windows go dark. If all of them sit under one branch, the cut is on that branch."],
+  below: ["Below the 3 dB alarm", "A 2 dB bend never trips today's per-ONT 3 dB alarm, so nobody is told. SenseNet compares each home with its own learned baseline and sees the small step on 8 homes at once. Try the bend with the Today's NMS lens."],
+  common: ["Temperature is common to all", "Daily temperature swings move every ONT's Rx a little, together. SenseNet subtracts that common trend using only healthy homes, so drift raises nothing. Try Without fault: everything stays green."],
+  type: ["ML names the fault type", "After the topology says where, a trained classifier reads 14 features of the alert (slope, duration, recovery, fluctuation, LOS share) and says what: bend, cut, construction, water or tampering. Simulation accuracy is 98.1% in the hard setting."],
+  cost: ["No new hardware", "Every number here comes from Rx power that ONTs already report over OMCI (ITU-T G.988) every minute. No interrogator, no extra wavelength, no truck roll to install anything."]
+};
+$("concept").onchange = e => { const c = CPT[e.target.value], card = $("cptcard");
+  $("fnbox").classList.toggle("glow", e.target.value === "topo");
+  if (!c){ card.hidden = true; return; } card.hidden = false;
+  card.innerHTML = `<button class="x" aria-label="Close">×</button><h4>${c[0]}</h4>${c[1]}`;
+  card.querySelector(".x").onclick = () => { card.hidden = true; $("concept").value = ""; $("fnbox").classList.remove("glow"); };
+  if (e.target.value === "below"){ const i = D.scenarios.findIndex(s => s.id === "bend"); if (i >= 0 && S.id !== "bend") pick(i); }
+  if (e.target.value === "silent"){ const i = D.scenarios.findIndex(s => s.id === "branch-cut"); if (i >= 0 && S.id !== "branch-cut") pick(i); }
+  if (e.target.value === "common"){ $("mHealthy").click(); } };
+$("fsbtn").onclick = () => { const p = $("vizpanel"); if (document.fullscreenElement) document.exitFullscreen(); else (p.requestFullscreen || p.webkitRequestFullscreen).call(p); };
+document.addEventListener("fullscreenchange", () => { $("fsbtn").textContent = document.fullscreenElement ? "✕ Exit full screen" : "⛶ Full screen"; setTimeout(render, 60); });
+
+/* ---- live counts ---- */
+function counts(){ const n = S.flags.length; let g = 0, a = 0, r = 0;
+  for (let j = 0; j < n; j++){ const v = S.rx[j][k]; if (v < -39) r++; else if (S.flags[j][k] === "1") a++; else g++; }
+  $("cnt").innerHTML = `<div class="g"><span>Healthy homes</span><b>${g}</b></div><div class="a"><span>Anomalous (below alarm)</span><b>${a}</b></div><div class="r"><span>Dark (loss of signal)</span><b>${r}</b></div>`; }
+/* ---- light / dark theme with a circular reveal ---- */
+(function(){
+  const root = document.documentElement, btn = $("theme");
+  if (localStorage.getItem("sn-theme") === "light") root.classList.add("light");
+  btn.addEventListener("click", e => {
+    const flip = () => { root.classList.toggle("light"); localStorage.setItem("sn-theme", root.classList.contains("light") ? "light" : "dark"); if (S) render(); };
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !reduce){
+      const x = e.clientX || innerWidth - 40, y = e.clientY || 30, rr = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const vt = document.startViewTransition(flip);
+      vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rr}px at ${x}px ${y}px)`] }, { duration: 700, easing: "cubic-bezier(.6,0,.3,1)", pseudoElement: "::view-transition-new(root)" }));
+    } else { root.classList.add("theming"); flip(); setTimeout(() => root.classList.remove("theming"), 700); }
+  });
+})();
 /* ---- extra loss per branch ---- */
 function baseOf(i){ const r = S.rx[i], m = W0(); let s = 0; for (let t = 0; t < m; t++) s += r[t]; return s/m; }
 function drawLoss(){
