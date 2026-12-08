@@ -427,7 +427,24 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
 </div></div></section>
 
 <section class="page" id="p-results"><div class="band"><div class="wrap">
-  <h2>Field-like stress test</h2>
+  <h2>Real data check</h2>
+  <p class="lede">We ran the same detector on public, real optical telemetry: the ARNO testbed at Scuola Superiore Sant'Anna, Pisa (<a href="https://github.com/Network-And-Services/optical-failure-dataset" target="_blank" rel="noopener">dataset</a>). It is a 240 km DWDM link with amplifiers, not a PON, so it tests detection on real readings but not splitter-tree location. We then built a simulated twin of each experiment (same failure times and depths, our simulator's noise) and scored it the same way, to see where our simulation is too kind.</p>
+  <div class="panel reveal"><style>#realtbl th,#realtbl td{text-align:left;vertical-align:top;font-weight:400}#realtbl td[rowspan]{font-weight:600}</style><div class="scroll"><table class="rule-tbl" id="realtbl">
+    <tr><th>Experiment</th><th>Data</th><th>Failures found</th><th>False alarms per hour</th></tr>
+    <tr><td rowspan="3">Soft failures (46 drops of about 9 dB, signal wobbling &plusmn;0.9 dB)</td><td>Real</td><td>46 / 46</td><td>9.5 before fix, <b>0</b> after</td></tr>
+    <tr><td>Our simulation (white noise only)</td><td>100%</td><td>0 (too optimistic)</td></tr>
+    <tr><td>Our simulation + measured wobble</td><td>100%</td><td>14.2 before fix, 0.02 after</td></tr>
+    <tr><td rowspan="2">Hard failures (131 drops of 5 to 15 dB)</td><td>Real</td><td>131 / 131</td><td>0 (but the normal hours were perfectly flat, so this is an easy case)</td></tr>
+    <tr><td>Our simulation</td><td>100%</td><td>0</td></tr>
+  </table></div>
+  <ul class="small" style="margin:10px 0 0;padding-left:18px;line-height:1.6">
+    <li><b>What the twin showed:</b> our simulator only had white noise. The real link had a slow staircase wobble, and CUSUM kept adding it up into false alarms. Once we added that wobble to the twin, the twin reproduced the problem (14 per hour vs 9.5 real).</li>
+    <li><b>The fix (wobble guard):</b> if the warm-up readings are slow and correlated, the detector learns their range and only alarms when power leaves it. White noise never turns it on, so the PON results below are unchanged (checked on 36 field-like trials: 0 changed).</li>
+    <li><b>Be careful with this number:</b> we designed the fix after looking at the real soft trace, so 0 false alarms there is not an independent test. On a wobbling link the guard also hides drops smaller than the wobble (about 1 dB here).</li>
+    <li><b>Real noise</b> on the stable amplifiers was 0.05 to 0.09 dB, close to the 0.08 dB our lab setting assumes. The field-like test uses 0.15 dB, which is on the harsh side.</li>
+  </ul>
+  <p class="small">Scripts: <code>python real_check.py</code> and <code>python sim_twin.py</code> (the data is downloaded at run time, not stored in our repo).</p></div>
+  <h2 style="margin-top:36px">Field-like stress test</h2>
   <p class="lede">The clean lab numbers below looked too good, so we made the simulation harsher and measured again. Every impairment is an assumption on the harsh side; none of the settings were tuned on these test runs (tuning used separate seeds from 700,000).</p>
   <div class="split">
     <div class="panel reveal"><h3 style="margin-bottom:8px">What we added</h3><ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
@@ -489,7 +506,8 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
 <section class="page" id="p-limits"><div class="band"><div class="wrap">
   <h2>What this prototype does not prove</h2>
   <div class="panel reveal"><ul class="lim">
-    <li><b>Still simulated.</b> We moved from clean lab data to a harsher field-like test (5-minute polling, 0.15 dB noise, customer power-offs, missing readings, wrong inventory). Headline numbers fell from 99.9% to 94.3% detected and from 98.8% to 86.1% exact segment. Real telemetry from a pilot port is the only way to close this.</li>
+    <li><b>PON results are still simulated.</b> We moved from clean lab data to a harsher field-like test (5-minute polling, 0.15 dB noise, customer power-offs, missing readings, wrong inventory). Headline numbers fell from 99.9% to 94.3% detected and from 98.8% to 86.1% exact segment. On real optical-link data (ARNO testbed) the detector found all 177 labelled drops, but that link is not a PON, so location over a splitter tree is untested on real data. A real PON dataset exists (Fraunhofer HHI OLT-OTDR, on request) and is our next test.</li>
+    <li><b>Our simulator missed slow wobble.</b> The real link showed a &plusmn;0.9 dB wobble that our white-noise simulation never produced, and it caused 9.5 false alarms an hour. The wobble guard removes them, but it was designed after seeing that trace, and it hides drops smaller than the wobble.</li>
     <li><b>Polling speed.</b> At 5-minute polling, vibration is found 83% of the time, and SenseNet cannot hear acoustic signals the way DAS does. It is a screening layer that says which fiber deserves a DAS unit or a patrol. Faster streaming telemetry from the OLT would help; we have not tested it.</li>
     <li><b>Segment, not metre.</b> SenseNet names the branch; an OTDR names the distance. An OTDR shot from the OLT struggles behind a splitter because all branches overlap in one trace, and SenseNet's branch answer resolves exactly that. The same pairing separates a feeder fault from a first-splitter fault. This hand-off is a design, not yet built or measured.</li>
     <li><b>One dark home.</b> With dying gasp, power-offs are filtered out, and laser aging is now told apart from fiber 98% of the time. A home that goes dark without a dying gasp still cannot be told from a drop cut, which accounts for 0.66 of the 0.72 false alerts per port-day. We report it as "home dark, check with customer", not hidden.</li>

@@ -28,6 +28,7 @@ def detect(time_s: np.ndarray, rx_dbm: np.ndarray, cfg: Config) -> dict:
     cm_sum = np.zeros(T + 1)
     cm_cnt = np.zeros(T + 1)
     sigma = np.ones(N)
+    env = np.zeros(N)
     s_pos = np.zeros(N)
     s_neg = np.zeros(N)
     cap = cfg.cusum_cap_factor * cfg.cusum_h
@@ -79,6 +80,16 @@ def detect(time_s: np.ndarray, rx_dbm: np.ndarray, cfg: Config) -> dict:
             mad = np.nanmedian(np.abs(ref - np.nanmedian(ref, axis=0)), axis=0)
             sigma = np.maximum(1.4826 * mad, cfg.min_sigma_db)
             sigma = np.maximum(sigma, np.nanstd(ref, axis=0))
+            # Wobble guard: if the warm-up residual is slow and correlated (lag-1
+            # autocorrelation > 0.8 and clearly above the noise floor), CUSUM would keep
+            # summing it. Learn its envelope and require level alarms to leave it.
+            # White noise (our PON simulator) never turns this on.
+            env = np.zeros(N)
+            if cfg.wobble_guard:
+                rc = np.nan_to_num(ref - np.nanmean(ref, axis=0))
+                ac = (rc[1:] * rc[:-1]).sum(0) / np.maximum((rc ** 2).sum(0), 1e-12)
+                slow = (ac > 0.8) & (np.nanstd(ref, axis=0) > 2 * cfg.min_sigma_db)
+                env = np.where(slow, np.nanquantile(np.abs(ref), 0.999, axis=0) + 0.1, 0.0)
         if t < warm:
             prev_flag[:] = False
             continue
@@ -91,6 +102,8 @@ def detect(time_s: np.ndarray, rx_dbm: np.ndarray, cfg: Config) -> dict:
             s_pos = np.clip(s_pos + zt - cfg.cusum_k, 0, cap)
             s_neg = np.clip(s_neg - zt - cfg.cusum_k, 0, cap)
             lvl = (s_pos > cfg.cusum_h) | (s_neg > cfg.cusum_h)
+            if cfg.wobble_guard:
+                lvl &= np.abs(np.nan_to_num(r)) > env
         else:
             lvl = np.abs(zt) > cfg.zscore_thresh
         vw = z[max(warm, t - cfg.var_window + 1):t + 1]

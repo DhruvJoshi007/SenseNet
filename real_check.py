@@ -41,10 +41,19 @@ def episodes(mask):
     return [(i, j) for i, j in zip(b, e) if mask[i]]
 
 
-def evaluate(path, exclude_h=None):
+def real_cfg(**kw):
+    return Config().with_(sample_interval_s=3, warmup_h=1.0, use_common_mode=False,
+                          baseline_update_s=30, loc_window=10, **kw)
+
+
+def evaluate(path, exclude_h=None, **kw):
     t, x, fl = load(path)
-    cfg = Config().with_(sample_interval_s=3, warmup_h=1.0, use_common_mode=False,
-                         baseline_update_s=30, loc_window=10)
+    return score(t, x, fl, exclude_h, real_cfg(**kw))
+
+
+def score(t, x, fl, exclude_h=None, cfg=None):
+    """The scoring used for both the real traces and their simulated twins."""
+    cfg = cfg or real_cfg()
     det = detect(t, x[:, None], cfg)
     flag = det["flags"][:, 0] | det["los"][:, 0]
     eps = episodes(fl)

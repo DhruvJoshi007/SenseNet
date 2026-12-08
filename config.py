@@ -36,6 +36,7 @@ class Config:
     cusum_k: float = 0.75               # tuned on noise-only seeds 100-119 (not the evaluation seeds)
     cusum_h: float = 8.0
     cusum_cap_factor: float = 1.5        # clamp CUSUM at cap*h so alarms clear soon after recovery
+    wobble_guard: bool = True            # gate level alarms by the warm-up envelope when warm-up noise is slow/correlated
     var_window: int = 10                 # samples in the short variance window (vibration)
     var_ratio_thresh: float = 6.0
     min_sigma_db: float = 0.05           # floor on the per-ONT noise scale

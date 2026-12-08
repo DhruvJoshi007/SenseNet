@@ -1,0 +1,98 @@
+{
+ "without_wobble_guard": {
+  "hard": {
+   "real": {
+    "labelled_failures": 131,
+    "detected": 1.0,
+    "median_delay_s": 0.0,
+    "false_alarm_episodes": 0,
+    "normal_hours_checked": 5.05,
+    "false_alarms_per_hour": 0.0,
+    "noise_std_db_first_hour": 0.0
+   },
+   "sim_white": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 0.0,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   },
+   "sim_wobble": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 13.415,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   }
+  },
+  "soft": {
+   "real": {
+    "labelled_failures": 46,
+    "detected": 1.0,
+    "median_delay_s": 0.0,
+    "false_alarm_episodes": 30,
+    "normal_hours_checked": 3.14,
+    "false_alarms_per_hour": 9.549,
+    "noise_std_db_first_hour": 0.57
+   },
+   "sim_white": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 0.0,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   },
+   "sim_wobble": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 14.196,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   }
+  }
+ },
+ "with_wobble_guard": {
+  "hard": {
+   "real": {
+    "labelled_failures": 131,
+    "detected": 1.0,
+    "median_delay_s": 0.0,
+    "false_alarm_episodes": 0,
+    "normal_hours_checked": 5.05,
+    "false_alarms_per_hour": 0.0,
+    "noise_std_db_first_hour": 0.0
+   },
+   "sim_white": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 0.0,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   },
+   "sim_wobble": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 0.0,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   }
+  },
+  "soft": {
+   "real": {
+    "labelled_failures": 46,
+    "detected": 1.0,
+    "median_delay_s": 0.0,
+    "false_alarm_episodes": 0,
+    "normal_hours_checked": 3.14,
+    "false_alarms_per_hour": 0.0,
+    "noise_std_db_first_hour": 0.57
+   },
+   "sim_white": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 0.0,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   },
+   "sim_wobble": {
+    "detected": 1.0,
+    "false_alarms_per_hour": 0.016,
+    "median_delay_s": 0.0,
+    "seeds": 20
+   }
+  }
+ }
+}
