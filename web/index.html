@@ -161,6 +161,10 @@ footer{color:var(--mute);font-size:14px;padding:24px max(4vw,16px) 40px;text-ali
 .lab3{background:rgba(255,59,47,.92);color:#fff;box-shadow:0 6px 24px rgba(255,59,47,.45);display:none}.tip3{background:rgba(11,18,32,.92);border:1px solid var(--rule);color:var(--ink);display:none}
 .key3{position:absolute;bottom:8px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--mute);z-index:2;pointer-events:none}.key3 i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 #tree3 canvas{display:block}
+.dbbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.dbbar select{min-height:36px;border-radius:8px;background:transparent;color:var(--ink);border:1px solid var(--rule);padding:0 8px;font:500 13px Inter,sans-serif;max-width:100%}
+.dbbar select option{color:#000}#dbsql{width:100%;min-height:110px;box-sizing:border-box;font:13px ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;resize:vertical}
+.dbout{max-height:360px;overflow:auto;margin-top:10px}.dbout table{font-size:13px}.dbout td{font-variant-numeric:tabular-nums;white-space:nowrap}#dbplot{width:100%;height:200px;margin-top:10px;display:block}
+.dberr{color:#ff6b5a;font:13px ui-monospace,Menlo,monospace}
 .ptag{position:absolute;left:0;top:0;pointer-events:none;z-index:2;font-size:12px;line-height:1.4;border-radius:10px;padding:6px 10px;white-space:nowrap;background:rgba(11,18,32,.88);color:#e8eef7;border:1.5px solid #50c878;box-shadow:0 6px 22px rgba(0,0,0,.35);transition:border-color .3s}
 .ptag b{font-size:12.5px}.ptag.src{border-color:#4cc3ff;font-size:11.5px;padding:5px 9px;opacity:.95}.ptag.bad{border-color:#ff3b2f;box-shadow:0 6px 26px rgba(255,59,47,.35)}.ptag .s{color:#9fb0c6}.ptag i{font-style:normal;font-weight:700}
 .cmp{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:12.5px}.cmp h5{margin:0 0 6px;font:600 13px Inter,sans-serif}.cmp table{width:100%;border-collapse:collapse}.cmp td{padding:2px 0}.cmp td+td{text-align:right;font-weight:700;padding-left:10px;white-space:nowrap}
@@ -438,42 +442,33 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
 <section class="panel"><h3>Training setup</h3><ul>
 <li>Model: scikit-learn HistGradientBoostingClassifier</li>
 <li>Input: 14 features of each alert signature (level, slope, fluctuation, LOS share, duration and so on)</li>
-<li>Training: 1,687 alerts from simulation seeds 200000 and up, default and hard settings</li>
+<li>Training: 1,119 alerts from simulation seeds 200000 and up, default and hard settings</li>
 <li>Test: held-out evaluation seeds 10000 and up, never seen in training</li>
-<li>Rebuild: <code>python ml.py</code> writes <code>models/event_clf.joblib</code></li></ul></section>
+<li>Calibration: sigmoid calibration on 561 separate alerts, so a 90% confidence means roughly 9 in 10 are right</li>
+<li>Rebuild: <code>python ml_compare.py</code> writes <code>models/event_clf.joblib</code></li></ul></section>
 <section class="panel"><h3>Overall event-type accuracy (simulation)</h3>
 <table class="mt"><tr><th></th><th>Rules</th><th>Model</th></tr>
-<tr><td>Default setting (600 alerts)</td><td>95.8%</td><td><b>98.8%</b></td></tr>
-<tr><td>Hard setting (522 alerts)</td><td>76.8%</td><td><b>98.1%</b></td></tr></table></section>
+<tr><td>Default setting (600 alerts)</td><td>95.8%</td><td><b>98.5%</b></td></tr>
+<tr><td>Hard setting (522 alerts)</td><td>76.8%</td><td><b>97.9%</b></td></tr></table><p class="note" style="margin:8px 0 0">Model = calibrated gradient boosting. 95% bootstrap interval, hard setting: 96.6% to 99.0%.</p></section>
+<section class="panel"><h3>Which model? Hard setting, 522 test alerts</h3><table class="mt"><tr><th>Model</th><th>Accuracy</th><th>Shown as 100% sure</th></tr><tr><td>Hand-written rules</td><td>76.8%</td><td>n/a</td></tr><tr><td>Logistic regression</td><td>93.9%</td><td>42%</td></tr><tr><td>Random forest</td><td>97.1%</td><td>49%</td></tr><tr><td>Gradient boosting</td><td>97.5%</td><td>95%</td></tr><tr><td><b>Gradient boosting, calibrated</b></td><td><b>97.9%</b></td><td><b>0%</b></td></tr></table><p class="note" style="margin:8px 0 0">Plain gradient boosting said "100%" on 95% of alerts while being wrong on 2.5%. After calibration no alert claims certainty. Script: <code>ml_compare.py</code>.</p></section>
+<section class="panel"><h3>Learned drift detector</h3><ul><li>Problem: CUSUM found only 36% of small slow drifts (0.3 to 1 dB) in the hard setting</li><li>Model: gradient boosting on per-segment features against a long-horizon anchor, with the common trend removed</li><li>Alert when probability &gt; 0.93 for 3 checks in a row</li><li>Result, hard setting: slow drift found <b>36% &rarr; 100%</b> (120 trials), segment exact 98.7%, median delay 98 min, +0.03 false alerts per day</li><li>Script: <code>drift_model.py</code>. In the Database page, port 8 is a day it catches and CUSUM misses</li></ul></section>
 <section class="panel"><h3>Per event type, hard setting</h3><table class="mt"><tr><th>Event</th><th>Rules</th><th>Model</th></tr><tr><td>Bend (step dip)</td><td><div class="bar"><i style="width:57%;background:#8a94a6"></i></div>57%</td><td><div class="bar"><i style="width:99%"></i></div>99%</td></tr><tr><td>Transient</td><td><div class="bar"><i style="width:91%;background:#8a94a6"></i></div>91%</td><td><div class="bar"><i style="width:99%"></i></div>99%</td></tr><tr><td>Slow drift</td><td><div class="bar"><i style="width:30%;background:#8a94a6"></i></div>30%</td><td><div class="bar"><i style="width:86%"></i></div>86%</td></tr><tr><td>Cut</td><td><div class="bar"><i style="width:100%;background:#8a94a6"></i></div>100%</td><td><div class="bar"><i style="width:100%"></i></div>100%</td></tr><tr><td>Vibration</td><td><div class="bar"><i style="width:76%;background:#8a94a6"></i></div>76%</td><td><div class="bar"><i style="width:98%"></i></div>98%</td></tr></table></section>
 <section class="panel"><h3>What the model looks at (permutation importance)</h3><table class="mt"><tr><td><code>slope_db_h</code></td><td><div class="bar"><i style="width:100%"></i></div>0.202</td></tr><tr><td><code>alert_len_min</code></td><td><div class="bar"><i style="width:40%"></i></div>0.081</td></tr><tr><td><code>level_db</code></td><td><div class="bar"><i style="width:22%"></i></div>0.045</td></tr><tr><td><code>los_frac</code></td><td><div class="bar"><i style="width:22%"></i></div>0.044</td></tr><tr><td><code>fluct_db</code></td><td><div class="bar"><i style="width:5%"></i></div>0.010</td></tr><tr><td><code>level_over_fluct</code></td><td><div class="bar"><i style="width:4%"></i></div>0.009</td></tr><tr><td><code>peak_db</code></td><td><div class="bar"><i style="width:4%"></i></div>0.008</td></tr><tr><td><code>end_over_peak</code></td><td><div class="bar"><i style="width:3%"></i></div>0.007</td></tr></table><p class="note">How fast power changes and how long the alert lasts matter most.</p></section>
 </div></div></div></section>
 <section class="page" id="p-data"><div class="band"><div class="wrap">
 <h2>Database</h2>
-<p class="lede">Every reading, anomaly and alert is stored in SQLite so an operator can query history. <code>python db.py</code> builds <code>sensenet.db</code> from the 7 demo scenarios (one OLT port per day).</p>
+<p class="lede">A real SQLite database runs inside this page (SQLite compiled to WebAssembly with sql.js). Type SQL, press Run, and the query executes here in your browser, with no server. It holds 8 simulated days, one OLT port per day: the 7 demo scenarios plus a hard-mode day with a 0.6 dB slow drift. Telemetry is kept at 5-minute steps here; <code>python db.py</code> builds the full 60-second version (27 MB).</p>
 <div class="grid2">
-<section class="panel"><h3>Schema</h3><pre class="code">olt_port (id, name)
-segment  (id, port_id, name, kind, parent_id)
-ont      (id, port_id, drop_id, branch, distance_m)
-telemetry(ont_id, ts, rx_dbm, temp_c)   -- WITHOUT ROWID
-anomaly  (ont_id, ts, z, cusum, reason)
-alert    (id, port_id, segment_id, start_ts, end_ts,
-          rule_type, model_type, confidence, n_onts)</pre></section>
-<section class="panel"><h3>What is stored</h3><table class="mt">
-<tr><td>Telemetry rows</td><td>322,560</td></tr><tr><td>Anomaly rows</td><td>38,141</td></tr>
-<tr><td>ONTs</td><td>224</td></tr><tr><td>Segments</td><td>259</td></tr><tr><td>Alerts</td><td>6</td></tr></table>
-<p class="note">Simulated data, about 24 MB. Rebuild any time with <code>python db.py</code>.</p></section>
-<section class="panel wide"><h3>Example query: alerts with the segment and homes affected</h3>
-<pre class="code">SELECT a.id, p.name, s.name, s.kind, a.model_type, a.confidence, a.n_onts, a.start_ts
-FROM alert a JOIN olt_port p ON p.id=a.port_id JOIN segment s ON s.id=a.segment_id;</pre>
-<table class="mt"><tr><th>#</th><th>Port</th><th>Segment</th><th>Type</th><th>Conf.</th><th>Homes</th><th>Start</th></tr>
-<tr><td>1</td><td>OLT-1/1/1</td><td>branch_1</td><td>step_dip</td><td>0.99</td><td>8</td><td>Dec 1 10:02</td></tr>
-<tr><td>2</td><td>OLT-1/1/2</td><td>feeder</td><td>cut</td><td>1.00</td><td>32</td><td>Dec 2 11:02</td></tr>
-<tr><td>3</td><td>OLT-1/1/3</td><td>branch_2</td><td>transient</td><td>0.99</td><td>8</td><td>Dec 3 09:32</td></tr>
-<tr><td>4</td><td>OLT-1/1/4</td><td>drop_13</td><td>slow_drift</td><td>0.80</td><td>1</td><td>Dec 4 08:34</td></tr>
-<tr><td>5</td><td>OLT-1/1/5</td><td>branch_3</td><td>vibration</td><td>0.98</td><td>8</td><td>Dec 5 12:05</td></tr>
-<tr><td>6</td><td>OLT-1/1/6</td><td>branch_0</td><td>cut</td><td>1.00</td><td>8</td><td>Dec 6 14:02</td></tr></table></section>
-</div></div></div></section>
+<section class="panel"><h3>Live table sizes</h3><div id="dbcounts" class="note">Loading the database…</div></section>
+<section class="panel"><h3>Schema</h3><pre class="code" id="dbschema">…</pre></section>
+<section class="panel wide"><h3>Query console</h3>
+<div class="dbbar"><select id="dbpreset" aria-label="Example queries"></select><button id="dbrun" class="btn" disabled>Run</button><span id="dbinfo" class="note"></span></div>
+<textarea id="dbsql" spellcheck="false" aria-label="SQL query"></textarea>
+<svg id="dbplot" hidden></svg>
+<div id="dbout" class="dbout"></div></section>
+</div>
+<p class="note">Data is simulated. In a real deployment the telemetry table would live in a time-series database (for example TimescaleDB on PostgreSQL) fed by the access controller; the schema stays the same.</p>
+</div></div></section>
 <section class="page" id="p-limits"><div class="band"><div class="wrap">
   <h2>What this prototype does not prove</h2>
   <div class="panel reveal"><ul class="lim">
@@ -481,7 +476,7 @@ FROM alert a JOIN olt_port p ON p.id=a.port_id JOIN segment s ON s.id=a.segment_
     <li>Telemetry is polled in seconds to minutes, so SenseNet sees level changes and slow disturbances, not the acoustic signals real DAS captures. It is a cheap screening layer that shows where a DAS unit is worth deploying, not a replacement.</li>
     <li>Localization is to a segment (feeder, branch, drop), not to a metre. Feeder and first-splitter faults look identical.</li>
     <li>A single-ONT change can also be ONT-side (laser aging, dirty connector, an unplugged ONT), so drop alerts carry lower confidence.</li>
-    <li>Small, slow drift is the weak spot: in the harder setting only 40% of water-ingress cases were found.</li>
+    <li>Small, slow drift was the weak spot (36% found in the harder setting). A learned drift detector now finds 100% in simulation, at the cost of about 98 minutes median delay and 0.03 extra false alerts per day.</li>
   </ul></div>
   <div class="panel reveal" style="margin-top:14px"><h3 style="margin-bottom:8px">Next step</h3><p style="margin:0">Replay real OLT/ONT telemetry from a pilot port and validate localization on labelled faults, for example the Fraunhofer HHI OLT-OTDR dataset.</p></div>
 </div></div></section>
@@ -545,7 +540,7 @@ FROM alert a JOIN olt_port p ON p.id=a.port_id JOIN segment s ON s.id=a.segment_
           <tr><td>Alarms per fault</td><td>1.19</td><td>7.9</td></tr>
           <tr><td>False alerts per quiet day</td><td>0.03</td><td>0.00</td></tr>
           <tr><td>Median time to detect (60 s polling)</td><td>2.8 min</td><td></td></tr></table></div>
-        <p style="margin-top:10px"><b>Hard setting:</b> 87.8% detected, 92.3% of those on the exact segment, 74.6% typed correctly. Small slow drift is the weak spot: 40% found.</p>
+        <p style="margin-top:10px"><b>Hard setting:</b> 87.8% detected, 92.3% of those on the exact segment, 74.6% typed correctly. Small slow drift was the weak spot (36% found); the learned drift detector raises that to 100%.</p>
         <p><b>Ablation:</b> without topology logic, exact-segment accuracy falls from 98% to 33% and alerts per fault rise to 13.7. Without temperature removal, false alerts rise from 0.03 to 0.93 per day. Replacing CUSUM by a plain z-score drops slow-drift detection from 99.7% to 65%.</p></section>
 
       <section class="panel" id="r-decisions"><h3>Design decisions</h3>
@@ -610,6 +605,7 @@ function route(){
   const p = PAGES.includes(h) ? h : (sc >= 0 ? "demo" : "home");
   if (sc >= 0) pick(sc);
   document.querySelectorAll("nav a.nl").forEach(a => a.dataset.p === p ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  if (p === "data") dbInit();
   if (p === cur) return;
   const next = $("p-" + p), prev = cur && $("p-" + cur);
   if (prev){ prev.classList.remove("on"); prev.classList.add("off"); setTimeout(() => prev.classList.remove("off"), 300); }
@@ -1039,7 +1035,7 @@ const CPT = {
   silent: ["Silence is data", "On a cut, the homes below the break stop reporting light (loss of signal). In 3D their telemetry stops and windows go dark. If all of them sit under one branch, the cut is on that branch."],
   below: ["Below the 3 dB alarm", "A 2 dB bend never trips today's per-ONT 3 dB alarm, so nobody is told. SenseNet compares each home with its own learned baseline and sees the small step on 8 homes at once. Try the bend with the Today's NMS lens."],
   common: ["Temperature is common to all", "Daily temperature swings move every ONT's Rx a little, together. SenseNet subtracts that common trend using only healthy homes, so drift raises nothing. Try Without fault: everything stays green."],
-  type: ["ML names the fault type", "After the topology says where, a trained classifier reads 14 features of the alert (slope, duration, recovery, fluctuation, LOS share) and says what: bend, cut, construction, water or tampering. Simulation accuracy is 98.1% in the hard setting."],
+  type: ["ML names the fault type", "After the topology says where, a trained classifier reads 14 features of the alert (slope, duration, recovery, fluctuation, LOS share) and says what: bend, cut, construction, water or tampering. Simulation accuracy is 97.9% in the hard setting, with calibrated confidence."],
   cost: ["No new hardware", "Every number here comes from Rx power that ONTs already report over OMCI (ITU-T G.988) every minute. No interrogator, no extra wavelength, no truck roll to install anything."]
 };
 $("concept").onchange = e => { const c = CPT[e.target.value], card = $("cptcard");
@@ -1136,6 +1132,57 @@ const TAG = { normal: "normal", step_dip: "bend: light leaks out", cut: "fiber c
 const FNAME = { slope_db_h: "slope (dB/h)", alert_len_min: "duration (min)", level_db: "level drop (dB)", los_frac: "share dark (LOS)", fluct_db: "fluctuation (dB)" };
 const KNAME = { step_dip: "bend", cut: "cut", transient: "construction", slow_drift: "water ingress", vibration: "tampering" };
 const V4 = { st: { kind: "normal", p: 0 }, ready: false };
+
+/* ---- in-browser SQLite (sql.js) ---- */
+const DBQ = [
+  ["Alerts: segment, cause, source and model confidence", "SELECT a.id, p.name AS port, s.name AS segment, a.event_type, a.source,\n       ROUND(a.model_confidence, 2) AS model_conf, a.affected_count AS homes, a.ts_start\nFROM alert a\nJOIN olt_port p ON p.id = a.port_id\nJOIN segment s ON s.id = a.segment_id\nORDER BY a.ts_start;"],
+  ["Port 8: hourly Rx on branch 2 vs the other branches (slow drift)", "SELECT substr(t.ts, 12, 2) AS hour,\n       ROUND(AVG(CASE WHEN s.name = 'branch_2' THEN t.rx_dbm END), 2) AS branch_2,\n       ROUND(AVG(CASE WHEN s.name <> 'branch_2' THEN t.rx_dbm END), 2) AS other_branches\nFROM telemetry t\nJOIN ont o ON o.id = t.ont_id\nJOIN segment s ON s.id = o.branch_segment_id\nWHERE o.port_id = 8\nGROUP BY hour ORDER BY hour;"],
+  ["Alerts only the learned drift detector raised", "SELECT p.name AS port, s.name AS segment, a.ts_start, a.confidence AS drift_prob, a.action\nFROM alert a JOIN olt_port p ON p.id = a.port_id JOIN segment s ON s.id = a.segment_id\nWHERE a.source = 'drift_model';"],
+  ["Port 2 (feeder cut): ONTs reporting loss of signal per hour", "SELECT substr(t.ts, 12, 2) AS hour, SUM(t.rx_dbm <= -39) * 1.0 / 12 AS dark_onts\nFROM telemetry t JOIN ont o ON o.id = t.ont_id\nWHERE o.port_id = 2\nGROUP BY hour ORDER BY hour;"],
+  ["ONTs with the most anomalous samples", "SELECT o.serial, p.name AS port, COUNT(*) AS anomalous_samples, ROUND(MIN(an.z), 1) AS min_z\nFROM anomaly an JOIN ont o ON o.id = an.ont_id JOIN olt_port p ON p.id = o.port_id\nGROUP BY o.id ORDER BY anomalous_samples DESC LIMIT 15;"],
+  ["Rows per table", "SELECT 'telemetry' AS tbl, COUNT(*) AS n FROM telemetry UNION ALL SELECT 'anomaly', COUNT(*) FROM anomaly\nUNION ALL SELECT 'alert', COUNT(*) FROM alert UNION ALL SELECT 'ont', COUNT(*) FROM ont\nUNION ALL SELECT 'segment', COUNT(*) FROM segment UNION ALL SELECT 'olt_port', COUNT(*) FROM olt_port;"]];
+let SQLDB = null, dbLoading = null;
+async function dbInit(){
+  if (SQLDB || dbLoading) return dbLoading;
+  dbLoading = (async () => { try {
+    const sel = $("dbpreset"); sel.innerHTML = DBQ.map((q, i) => `<option value="${i}">${esc(q[0])}</option>`).join(""); $("dbsql").value = DBQ[0][1];
+    sel.onchange = () => { $("dbsql").value = DBQ[+sel.value][1]; dbRun(); };
+    $("dbrun").onclick = dbRun; $("dbsql").addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") dbRun(); });
+    $("dbinfo").textContent = "Loading SQLite (WebAssembly) and the data…";
+    await Promise.all([window.initSqlJs ? 0 : loadScript("sql-wasm-inline.js"), window.SENSENET_DB_GZ ? 0 : loadScript("sensenet-db.js")]);
+    const SQL = await initSqlJs();
+    const gz = Uint8Array.from(atob(window.SENSENET_DB_GZ), c => c.charCodeAt(0));
+    const raw = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    SQLDB = new SQL.Database(raw);
+    const one = q => SQLDB.exec(q)[0].values;
+    $("dbschema").textContent = one("SELECT sql FROM sqlite_master WHERE type='table' ORDER BY rowid").map(r => r[0].replace(/\s+/g, " ").replace(/\(/, "(\n  ").replace(/, (?=[a-z_]+ )/g, ",\n  ")).join("\n\n");
+    const cnt = one("SELECT 'Telemetry rows', COUNT(*) FROM telemetry UNION ALL SELECT 'Anomaly rows', COUNT(*) FROM anomaly UNION ALL SELECT 'Alerts', COUNT(*) FROM alert UNION ALL SELECT 'ONTs', COUNT(*) FROM ont UNION ALL SELECT 'Segments', COUNT(*) FROM segment UNION ALL SELECT 'OLT ports (days)', COUNT(*) FROM olt_port");
+    $("dbcounts").innerHTML = `<table class="mt">${cnt.map(r => `<tr><td>${esc(r[0])}</td><td><b>${(+r[1]).toLocaleString()}</b></td></tr>`).join("")}</table><p class="note">${(raw.length/1e6).toFixed(1)} MB database, ${(gz.length/1e6).toFixed(1)} MB download. Counts come from live queries.</p>`;
+    $("dbrun").disabled = false; dbRun();
+  } catch (e){ $("dbinfo").textContent = ""; $("dbcounts").innerHTML = `<span class="dberr">Could not start the database in this browser: ${esc(e.message || e)}</span>`; } })();
+  return dbLoading;
+}
+function dbRun(){
+  if (!SQLDB) return; const q = $("dbsql").value, out = $("dbout"), plot = $("dbplot"); plot.hidden = true;
+  const t0 = performance.now(); let res;
+  try { res = SQLDB.exec(q); } catch (e){ out.innerHTML = `<div class="dberr">${esc(e.message)}</div>`; $("dbinfo").textContent = ""; return; }
+  const ms = performance.now() - t0, r = res[res.length - 1];
+  if (!r){ out.innerHTML = '<p class="note">Query ran. No rows returned.</p>'; $("dbinfo").textContent = `${ms.toFixed(1)} ms`; return; }
+  $("dbinfo").textContent = `${r.values.length.toLocaleString()} rows · ${ms.toFixed(1)} ms in your browser`;
+  const shown = r.values.slice(0, 300), f = v => v === null ? '<span class="note">null</span>' : typeof v === "number" ? (Number.isInteger(v) ? v : +v.toFixed(3)) : esc(String(v).replace(/^(\d{4}-\d\d-\d\d)T/, "$1 "));
+  out.innerHTML = `<table class="mt"><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${shown.map(row => `<tr>${row.map(v => `<td>${f(v)}</td>`).join("")}</tr>`).join("")}</table>${r.values.length > 300 ? '<p class="note">First 300 rows shown.</p>' : ""}`;
+  // plot when the result is a label column plus numeric columns
+  const num = r.columns.map((_, i) => i > 0 && r.values.length > 2 && r.values.every(v => typeof v[i] === "number" || v[i] === null));
+  if (num.some(Boolean) && r.values.length <= 400){
+    const W = plot.clientWidth || 600, H = 200, L = 46, R = 10, T = 12, B = 26, cols = num.map((b, i) => b ? i : -1).filter(i => i > 0);
+    const vals = r.values.flatMap(v => cols.map(i => v[i])).filter(v => v !== null), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .08 || 1;
+    const X = i => L + (W - L - R) * i / (r.values.length - 1), Y = v => T + (H - T - B) * (hi + pad - v) / (hi - lo + 2*pad), pal = ["#4cc3ff", "#ffb347", "#50c878", "#ff6b5a"];
+    let g = `<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="currentColor" opacity=".25"/><text x="${L-6}" y="${Y(hi)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${+hi.toFixed(2)}</text><text x="${L-6}" y="${Y(lo)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${+lo.toFixed(2)}</text>`;
+    r.values.forEach((v, i) => { if (i % Math.ceil(r.values.length / 12) === 0) g += `<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${esc(String(v[0]).slice(0, 10))}</text>`; });
+    cols.forEach((c, n) => { g += `<polyline fill="none" stroke="${pal[n % 4]}" stroke-width="2" points="${r.values.map((v, i) => v[c] === null ? "" : X(i).toFixed(1) + "," + Y(v[c]).toFixed(1)).join(" ")}"/><text x="${W-R}" y="${T + 12 + n*14}" text-anchor="end" font-size="11" fill="${pal[n % 4]}">${esc(r.columns[c])}</text>`; });
+    plot.setAttribute("viewBox", `0 0 ${W} ${H}`); plot.innerHTML = g; plot.hidden = false;
+  }
+}
 function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 function updInsp(){
   const h = tOf(k), t = S.truth[0], a = S.alerts[0], per = D.onts_per_branch;

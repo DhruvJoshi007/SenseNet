@@ -1,0 +1,120 @@
+{
+ "train_rows": 574283,
+ "train_positives": 72734,
+ "threshold": 0.93,
+ "persist_decisions": 3,
+ "window_auc": 0.9990303131349584,
+ "window_avg_precision": 0.9940446627296838,
+ "test": {
+  "default": {
+   "noise_days": 100,
+   "false_alerts_per_day_main": 0.03,
+   "false_alerts_per_day_drift": 0.0,
+   "per_kind": {
+    "step_dip": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    },
+    "transient": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    },
+    "slow_drift": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    },
+    "cut": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    },
+    "vibration": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    }
+   },
+   "slow_drift_by_level": {
+    "feeder": {
+     "before": 1.0,
+     "after": 1.0
+    },
+    "branch": {
+     "before": 1.0,
+     "after": 1.0
+    },
+    "drop": {
+     "before": 1.0,
+     "after": 1.0
+    }
+   },
+   "drift_alerts_segment_exact": null,
+   "drift_alert_median_delay_min": null,
+   "overall_detected_before": 1.0,
+   "overall_detected_after": 1.0
+  },
+  "hard": {
+   "noise_days": 100,
+   "false_alerts_per_day_main": 0.03,
+   "false_alerts_per_day_drift": 0.03,
+   "per_kind": {
+    "step_dip": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    },
+    "transient": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.008333333333333333
+    },
+    "slow_drift": {
+     "trials": 120,
+     "detected_before": 0.35833333333333334,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.0
+    },
+    "cut": {
+     "trials": 120,
+     "detected_before": 1.0,
+     "detected_after": 1.0,
+     "extra_wrong_alerts_per_event": 0.016666666666666666
+    },
+    "vibration": {
+     "trials": 120,
+     "detected_before": 0.9916666666666667,
+     "detected_after": 0.9916666666666667,
+     "extra_wrong_alerts_per_event": 0.008333333333333333
+    }
+   },
+   "slow_drift_by_level": {
+    "feeder": {
+     "before": 0.4,
+     "after": 1.0
+    },
+    "branch": {
+     "before": 0.375,
+     "after": 1.0
+    },
+    "drop": {
+     "before": 0.3,
+     "after": 1.0
+    }
+   },
+   "drift_alerts_segment_exact": 0.987012987012987,
+   "drift_alert_median_delay_min": 97.8341475047199,
+   "overall_detected_before": 0.87,
+   "overall_detected_after": 0.9983333333333333
+  }
+ }
+}
