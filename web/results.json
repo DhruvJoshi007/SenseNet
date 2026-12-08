@@ -70,5 +70,100 @@
    "typ": "73.0%"
   }
  ],
- "limit_note": "Harder setting: 0.15 dB noise and only 0.3 to 1 dB events, 300 trials per row. Default setting sweeps (noise 0.05 to 0.4 dB, sampling 1 to 300 s, 4 to 16 ONTs per branch) all stayed at 100%. Smallest step dip found at least 90% of the time: 0.2 dB at 1 s sampling, 0.2 dB at 10 s sampling, 0.2 dB at 60 s sampling, 0.3 dB at 300 s sampling."
+ "limit_note": "Harder setting: 0.15 dB noise and only 0.3 to 1 dB events, 300 trials per row. Default setting sweeps (noise 0.05 to 0.4 dB, sampling 1 to 300 s, 4 to 16 ONTs per branch) all stayed at 100%. Smallest step dip found at least 90% of the time: 0.2 dB at 1 s sampling, 0.2 dB at 10 s sampling, 0.2 dB at 60 s sampling, 0.3 dB at 300 s sampling.",
+ "field": {
+  "n": 1500,
+  "ci": {
+   "detected": [
+    0.9313333333333333,
+    0.9546666666666667
+   ],
+   "segment_exact": [
+    0.8433166666666667,
+    0.8786833333333333
+   ]
+  },
+  "kpis": [
+   [
+    "94.3%",
+    "faults detected"
+   ],
+   [
+    "86.1%",
+    "exact segment named"
+   ],
+   [
+    "1.6 vs 6.0",
+    "alerts per fault vs classic alarms"
+   ]
+  ],
+  "rows": [
+   [
+    "Faults detected",
+    "92.1%",
+    "94.3%",
+    "55.9%"
+   ],
+   [
+    "Exact segment named",
+    "67.9%",
+    "86.1%",
+    "n/a"
+   ],
+   [
+    "Fault type correct (when found)",
+    "62.6%",
+    "69.8%",
+    "n/a"
+   ],
+   [
+    "Alerts per fault",
+    "2.89",
+    "1.56",
+    "6.0"
+   ],
+   [
+    "Median time to detect",
+    "14 min",
+    "14 min",
+    ""
+   ],
+   [
+    "Slow drift under 1 dB found",
+    "39.4%",
+    "77.3%",
+    ""
+   ],
+   [
+    "Vibration found",
+    "85.3%",
+    "82.7%",
+    ""
+   ],
+   [
+    "False alerts per port-day",
+    "1.07",
+    "0.71",
+    ""
+   ],
+   [
+    "  of which: one home dark, no dying gasp",
+    "1.04",
+    "0.66",
+    ""
+   ],
+   [
+    "ONT laser aging named as ONT, not fiber",
+    "0%",
+    "98.0%",
+    ""
+   ],
+   [
+    "Customer power-off named as such",
+    "0%",
+    "56.0%",
+    ""
+   ]
+  ]
+ }
 }

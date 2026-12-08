@@ -324,9 +324,9 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
     <div><b>0.002 dB</b><span>Rx power resolution every ONT already reports over OMCI (ITU-T G.988)</span></div>
   </div>
   <p class="small" style="margin-top:10px">Sources: <a href="https://www.cablinginstall.com/design-install/news/55396303/underground-utility-damage-worsened-in-2025-and-telecom-networks-got-hit-the-most" style="color:var(--blue)">Common Ground Alliance 2025 DIRT summary</a> · <a href="https://fiberbroadband.org/2025/12/16/fiber-broadband-association-reports-historic-fiber-deployment-highs/" style="color:var(--blue)">Fiber Broadband Association, Dec 2025</a> · ITU-T G.988 (OMCI).</p>
-  <h3 style="margin-top:28px;font-size:16px;color:var(--mute);font-family:Inter,sans-serif;letter-spacing:0">Prototype results: simulation, not field data</h3>
+  <h3 style="margin-top:28px;font-size:16px;color:var(--mute);font-family:Inter,sans-serif;letter-spacing:0">Prototype results: field-like stress test (still simulated)</h3>
   <div class="kpis" id="simkpis" style="margin-top:10px"></div>
-  <p class="small" style="margin-top:10px">Measured by our code on 1,500 simulated faults with known answers. No real network telemetry yet; see Limits.</p>
+  <p class="small" style="margin-top:10px" id="simnote">Measured by our code on 1,500 simulated faults with known answers, with 5-minute polling, 0.15 dB noise, 0.3 to 4 dB faults, customers switching ONTs off, missing readings and wrong inventory records. In the clean lab setting the same pipeline scores 99.9% and 98.8%. No real network telemetry yet; see Limits.</p>
 </div></div></section>
 
 <section class="page" id="p-demo"><div class="band"><div class="wrap">
@@ -427,7 +427,24 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
 </div></div></section>
 
 <section class="page" id="p-results"><div class="band"><div class="wrap">
-  <h2 id="restitle">Evaluation on synthetic data</h2>
+  <h2>Field-like stress test</h2>
+  <p class="lede">The clean lab numbers below looked too good, so we made the simulation harsher and measured again. Every impairment is an assumption on the harsh side; none of the settings were tuned on these test runs (tuning used separate seeds from 700,000).</p>
+  <div class="split">
+    <div class="panel reveal"><h3 style="margin-bottom:8px">What we added</h3><ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
+      <li>Rx polled every 5 minutes, not every minute</li><li>0.15 dB reading noise; faults from 0.3 to 4 dB</li>
+      <li>Customers switch ONTs off (3% per home per day, 1 to 10 h); only half send a dying gasp first</li>
+      <li>ONT lasers that age on single homes</li><li>3% of readings missing (last value held)</li>
+      <li>Two homes per port recorded on the wrong branch in the inventory</li></ul></div>
+    <div class="panel reveal"><h3 style="margin-bottom:8px">What v2 does about it</h3><ul class="small" style="margin:0;padding-left:18px;line-height:1.6">
+      <li>Reads each home twice: Rx at the ONT and upstream Rx at the OLT, weighted by their noise</li>
+      <li>Takes temperature from a neighbouring port on the same cable, so a feeder fault is not mistaken for weather</li>
+      <li>Ignores a dark home that sent a dying gasp; calls upstream-only loss with rising laser bias an ONT fault</li>
+      <li>Folds homes that fail one by one over hours into one branch or feeder alert, and flags homes that look mis-recorded</li>
+      <li>Averages each segment over an hour to catch sub-dB drifts no single home shows</li>
+      <li>Compares 1490 nm and 1310 nm loss: bends hurt the longer wavelength more</li></ul></div>
+  </div>
+  <div class="panel reveal" style="margin-top:14px"><div class="scroll"><table id="fieldtbl"></table></div><p class="small" id="fieldci" style="margin-top:8px"></p><p class="small">Script: <code>python field.py</code> writes <code>results_field/field_report.json</code>.</p></div>
+  <h2 id="restitle" style="margin-top:36px">Lab setting (clean simulation)</h2>
   <div class="figs" id="figs"></div>
   <div class="split">
     <div class="panel reveal"><h3 style="margin-bottom:8px">SenseNet vs. per-ONT threshold alarms</h3><div class="scroll"><table id="cmp"></table></div></div>
@@ -472,13 +489,14 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
 <section class="page" id="p-limits"><div class="band"><div class="wrap">
   <h2>What this prototype does not prove</h2>
   <div class="panel reveal"><ul class="lim">
-    <li>All data is simulated. Noise 0.08 dB and 0.1 dB quantization are assumptions from typical DDM specs, not measurements, so real-world numbers will be lower.</li>
-    <li>Telemetry is polled in seconds to minutes, so SenseNet sees level changes and slow disturbances, not the acoustic signals real DAS captures. It is a cheap screening layer that shows where a DAS unit is worth deploying, not a replacement.</li>
-    <li>Localization is to a segment (feeder, branch, drop), not to a metre. Feeder and first-splitter faults look identical.</li>
-    <li>A single-ONT change can also be ONT-side (laser aging, dirty connector, an unplugged ONT), so drop alerts carry lower confidence.</li>
-    <li>Small, slow drift was the weak spot (36% found in the harder setting). A learned drift detector now finds 100% in simulation, at the cost of about 98 minutes median delay and 0.03 extra false alerts per day.</li>
+    <li><b>Still simulated.</b> We moved from clean lab data to a harsher field-like test (5-minute polling, 0.15 dB noise, customer power-offs, missing readings, wrong inventory). Headline numbers fell from 99.9% to 94.3% detected and from 98.8% to 86.1% exact segment. Real telemetry from a pilot port is the only way to close this.</li>
+    <li><b>Polling speed.</b> At 5-minute polling, vibration is found 83% of the time, and SenseNet cannot hear acoustic signals the way DAS does. It is a screening layer that says which fiber deserves a DAS unit or a patrol. Faster streaming telemetry from the OLT would help; we have not tested it.</li>
+    <li><b>Segment, not metre.</b> SenseNet names the branch; an OTDR names the distance. An OTDR shot from the OLT struggles behind a splitter because all branches overlap in one trace, and SenseNet's branch answer resolves exactly that. The same pairing separates a feeder fault from a first-splitter fault. This hand-off is a design, not yet built or measured.</li>
+    <li><b>One dark home.</b> With dying gasp, power-offs are filtered out, and laser aging is now told apart from fiber 98% of the time. A home that goes dark without a dying gasp still cannot be told from a drop cut, which accounts for 0.66 of the 0.72 false alerts per port-day. We report it as "home dark, check with customer", not hidden.</li>
+    <li><b>Small slow drift.</b> Sub-dB drift found rose from 39% to 77% in the field-like test. Drift on a single drop is still the hardest case. The learned drift model (Model page) reaches 100% in the 1-minute lab setting but has not been retrained for 5-minute polling.</li>
+    <li><b>Fault type</b> is right 70% of the time in the field-like test (the classifier was trained on 1-minute data). Location is the reliable part; type is a hint.</li>
   </ul></div>
-  <div class="panel reveal" style="margin-top:14px"><h3 style="margin-bottom:8px">Next step</h3><p style="margin:0">Replay real OLT/ONT telemetry from a pilot port and validate localization on labelled faults, for example the Fraunhofer HHI OLT-OTDR dataset.</p></div>
+  <div class="panel reveal" style="margin-top:14px"><h3 style="margin-bottom:8px">Next step</h3><p style="margin:0">Replay real OLT/ONT telemetry (downstream and upstream Rx, dying gasp, laser bias) from a pilot port, validate localization on labelled fault tickets, retrain the models on 5-minute data, and wire the OTDR hand-off.</p></div>
 </div></div></section>
 <section class="page" id="p-record"><div class="band"><div class="wrap">
   <h2>Project record</h2>
@@ -532,7 +550,7 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
         <li><b>Hard setting:</b> 0.15 dB noise and only 0.3 to 1 dB events.</li>
         <li><b>Ablation:</b> each component switched off in turn.</li></ul></section>
 
-      <section class="panel" id="r-results"><h3>Results (simulation)</h3>
+      <section class="panel" id="r-results"><h3>Results (simulation, clean lab setting)</h3>
         <div class="scroll"><table>
           <tr><th>Measure</th><th>SenseNet</th><th>Per-ONT 3 dB</th></tr>
           <tr><td>Faults detected</td><td>99.9%</td><td>52.0%</td></tr>
@@ -540,6 +558,7 @@ html.light .pipe li.done{background:rgba(80,200,120,.08)}html.light .feat i,html
           <tr><td>Alarms per fault</td><td>1.19</td><td>7.9</td></tr>
           <tr><td>False alerts per quiet day</td><td>0.03</td><td>0.00</td></tr>
           <tr><td>Median time to detect (60 s polling)</td><td>2.8 min</td><td></td></tr></table></div>
+        <p style="margin-top:10px"><b>Field-like stress test</b> (5-minute polling, 0.15 dB noise, 0.3 to 4 dB faults, customer power-offs, missing readings, wrong inventory): v1 found 92.1% and named the exact segment 67.9% of the time with 1.07 false alerts per port-day. v2, which adds OLT upstream power, dying gasp and laser readings, found 94.3%, named 86.1% exactly, and cut false alerts to 0.71 per port-day. See Results.</p>
         <p style="margin-top:10px"><b>Hard setting:</b> 87.8% detected, 92.3% of those on the exact segment, 74.6% typed correctly. Small slow drift was the weak spot (36% found); the learned drift detector raises that to 100%.</p>
         <p><b>Ablation:</b> without topology logic, exact-segment accuracy falls from 98% to 33% and alerts per fault rise to 13.7. Without temperature removal, false alerts rise from 0.03 to 0.93 per day. Replacing CUSUM by a plain z-score drops slow-drift detection from 99.7% to 65%.</p></section>
 
@@ -1328,10 +1347,14 @@ const ro = new ResizeObserver(() => S && render());
 
 function results(R){
   const p0 = v => (v*100).toFixed(v === 1 || v === 0 ? 0 : 1) + "%";
-  $("simkpis").innerHTML = [[p0(R.summary.detection_rate),"faults detected"],[p0(R.summary.segment_acc),"exact segment named"],[R.compare[2].sn + " vs " + R.compare[2].base,"alerts per fault vs classic alarms"]].map(f => `<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("");
+  const kp = R.field ? R.field.kpis : [[p0(R.summary.detection_rate),"faults detected"],[p0(R.summary.segment_acc),"exact segment named"],[R.compare[2].sn + " vs " + R.compare[2].base,"alerts per fault vs classic alarms"]];
+  $("simkpis").innerHTML = kp.map(f => `<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("");
+  if (R.field){ const F = R.field, ci = a => (a[0]*100).toFixed(1) + " to " + (a[1]*100).toFixed(1) + "%";
+    $("fieldtbl").innerHTML = "<tr><th>Measure</th><th>v1: ONT Rx only</th><th>v2: + OLT upstream, dying gasp, laser</th><th>Per-ONT 3 dB alarm</th></tr>" + F.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td><td>${esc(r[3])}</td></tr>`).join("");
+    $("fieldci").textContent = `${F.n.toLocaleString()} simulated faults (100 per fault type and level) plus 200 fault-free days, 100 laser-aging cases and 100 power-off cases. 95% bootstrap intervals for v2: detected ${ci(F.ci.detected)}, exact segment ${ci(F.ci.segment_exact)}.`; }
   const pct = v => (v*100).toFixed(v === 1 || v === 0 ? 0 : 1) + "%";
   const s = R.summary;
-  $("restitle").textContent = `Across ${s.n_event_trials.toLocaleString()} simulated faults, SenseNet found ${pct(s.detection_rate)} and named the exact segment ${pct(s.segment_acc)} of the time`;
+  $("restitle").textContent = `Lab setting: across ${s.n_event_trials.toLocaleString()} clean simulated faults, SenseNet found ${pct(s.detection_rate)} and named the exact segment ${pct(s.segment_acc)} of the time`;
   const figs = [[pct(s.detection_rate), "faults detected"], [pct(s.segment_acc), "exact segment named"], [s.median_delay_min.toFixed(0)+" min", "median time to detect"], [s.false_alerts_per_day.toFixed(2), "false alerts per day (noise only)"]];
   $("figs").innerHTML = figs.map(f => `<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("");
   $("cmp").innerHTML = "<tr><th>Metric</th><th>SenseNet</th><th>Per-ONT 3 dB</th></tr>" + R.compare.map(r => `<tr><td>${esc(r.metric)}</td><td>${esc(r.sn)}</td><td>${esc(r.base)}</td></tr>`).join("");

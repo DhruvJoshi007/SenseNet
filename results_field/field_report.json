@@ -1,0 +1,105 @@
+{
+ "setting": {
+  "poll_s": 300,
+  "noise_db": 0.15,
+  "up_noise_db": 0.2,
+  "mag": [
+   0.3,
+   4.0
+  ],
+  "poweroff_per_ont_day": 0.03,
+  "poweroff_h": [
+   1,
+   10
+  ],
+  "gasp_frac": 0.5,
+  "missing_frac": 0.03,
+  "inventory_swaps": 1,
+  "laser_mag": [
+   1.0,
+   3.0
+  ]
+ },
+ "trials_per_cell": 100,
+ "fiber_faults": 1500,
+ "v1": {
+  "detected": 0.9206666666666666,
+  "median_delay_min": 14.21763548691027,
+  "segment_exact": 0.6786666666666666,
+  "segment_exact_given_detected": 0.7371469949312093,
+  "type_correct_given_detected": 0.6256335988414192,
+  "alerts_per_fault": 2.8926666666666665,
+  "false_alerts_per_day": 1.075,
+  "false_alerts_per_day_home_dark": 1.04,
+  "ci95": {
+   "detected": [
+    0.9066666666666666,
+    0.934
+   ],
+   "segment_exact": [
+    0.6546666666666666,
+    0.7026833333333332
+   ]
+  },
+  "per_kind_detected": {
+   "cut": 1.0,
+   "slow_drift": 0.787,
+   "step_dip": 0.997,
+   "transient": 0.967,
+   "vibration": 0.853
+  },
+  "per_level_segment_exact": {
+   "branch": 0.6,
+   "drop": 0.86,
+   "feeder": 0.576
+  },
+  "loss_faults_under_1dB_detected": 0.7315789473684211,
+  "slow_drift_under_1dB_detected": 0.3939393939393939,
+  "laser_aging_misread_as_fiber": 0.01,
+  "laser_aging_named_correctly": 0.0,
+  "power_off_misread_as_fiber": 1.0,
+  "power_off_named_correctly": 0.0
+ },
+ "v2": {
+  "detected": 0.9433333333333334,
+  "median_delay_min": 14.21763548691027,
+  "segment_exact": 0.8613333333333333,
+  "segment_exact_given_detected": 0.9130742049469964,
+  "type_correct_given_detected": 0.6975265017667844,
+  "alerts_per_fault": 1.5626666666666666,
+  "false_alerts_per_day": 0.715,
+  "false_alerts_per_day_home_dark": 0.655,
+  "ci95": {
+   "detected": [
+    0.9313333333333333,
+    0.9546666666666667
+   ],
+   "segment_exact": [
+    0.8433166666666667,
+    0.8786833333333333
+   ]
+  },
+  "per_kind_detected": {
+   "cut": 0.993,
+   "slow_drift": 0.92,
+   "step_dip": 1.0,
+   "transient": 0.977,
+   "vibration": 0.827
+  },
+  "per_level_segment_exact": {
+   "branch": 0.892,
+   "drop": 0.858,
+   "feeder": 0.834
+  },
+  "loss_faults_under_1dB_detected": 0.8842105263157894,
+  "slow_drift_under_1dB_detected": 0.7727272727272727,
+  "laser_aging_misread_as_fiber": 0.01,
+  "laser_aging_named_correctly": 0.98,
+  "power_off_misread_as_fiber": 0.46,
+  "power_off_named_correctly": 0.56
+ },
+ "classic_3dB_alarm": {
+  "detected": 0.5586666666666666,
+  "alarms_per_fault": 6.022
+ }
+}

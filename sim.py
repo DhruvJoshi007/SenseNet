@@ -34,14 +34,15 @@ class Event:
 
 
 def simulate(cfg: Config, events: list[Event], rng: np.random.Generator,
-             topo: Topology | None = None):
+             topo: Topology | None = None, phase: float | None = None):
     """Return (time_s [T], rx_dbm [T x N], truth list of dicts)."""
     topo = topo or build_topology(cfg)
     T, N = cfg.n_samples, cfg.n_onts
     t = np.arange(T) * cfg.sample_interval_s
     offset = rng.normal(0.0, cfg.ont_offset_std_db, N)
     # Temperature drift: shared daily sinusoid, each ONT scaled 0.8-1.2 (different fiber lengths).
-    phase = rng.uniform(0, 2 * np.pi)
+    phase_draw = rng.uniform(0, 2 * np.pi)
+    phase = phase_draw if phase is None else phase   # field.py passes one phase to several ports
     scale = rng.uniform(0.8, 1.2, N)
     temp = cfg.tempdrift_amp_db * np.sin(2 * np.pi * t / (cfg.tempdrift_period_h * 3600) + phase)
     clean = cfg.base_rx_dbm + offset[None, :] + temp[:, None] * scale[None, :]

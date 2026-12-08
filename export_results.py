@@ -46,6 +46,9 @@ def main():
                        "segment_acc": float(ev.seg_correct.mean()), "median_delay_min": s["median_delay_min"],
                        "false_alerts_per_day": s["false_alerts_per_day"]},
            "compare": cmp_, "limits": limits, "limit_note": note}
+    if os.path.exists("results_field/field_report.json"):
+        from field import site_summary
+        out["field"] = site_summary("results_field/field_report.json")
     json.dump(out, open("web/results.json", "w"), indent=1)
     print(json.dumps(out["summary"]), "\n", note)
 
