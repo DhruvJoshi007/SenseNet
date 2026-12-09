@@ -70,15 +70,15 @@ def scene_problem(t, d, a):
         d.rounded_rectangle((x, 170, x + 370, 380), 14, fill=mix(PANEL, a*cl(k*3)))
         d.text((x + 24, 200), fm.format(int(v*k)), font=f(FB, 62), fill=mix(RED if i == 2 else INK, a*cl(k*3)))
         d.text((x + 24, 300), lab, font=f(FR, 18), fill=mix(MUTE, a*cl(k*3)))
-    d.text((70, 420), "Sources: Common Ground Alliance DIRT 2025 summary. Faults are found late, and one break floods the NOC.", font=f(FR, 18), fill=mix(MUTE, a))
-    return "Fiber gets damaged often, and today a single break becomes an alarm storm."
+    d.text((70, 420), "Sources: Common Ground Alliance DIRT 2025 summary. Faults are found late, and one break means dozens of alarms.", font=f(FR, 18), fill=mix(MUTE, a))
+    return "Fiber gets cut often. When a feeder breaks, every home behind it raises its own alarm."
 
 def scene_idea(t, d, a):
     title(d, "The idea: the splitter tree tells you where", a)
     fault = "branch_1" if t > 4 else None
     tree(d, a, t, fault, prog=ease(cl(t/3)))
     if t > 4: d.text((70, 560), "Loss on branch 1 lowers power only for the 8 homes below it.", font=f(FR, 22), fill=mix(AMB, a*cl(t - 4)))
-    return "A loss on a fiber changes the power of every home downstream of it, and only those." if t < 6.5 else "So the pattern of homes that changed points to the faulty segment. No new hardware."
+    return "A loss on a fiber changes the power of every home downstream of it, and only those." if t < 6.5 else "So the homes that changed point to the faulty segment."
 
 def scene_telemetry(t, d, a):
     s = SC["bend"]; title(d, "Real pipeline output: a 2 dB bend", a)
@@ -100,7 +100,7 @@ def scene_telemetry(t, d, a):
     return "Classic 3 dB alarms stay silent. SenseNet flags the bend within 2 minutes."
 
 def scene_storm(t, d, a):
-    s = SC["feeder-cut"]; title(d, "Feeder cut: alarm storm vs one alert", a)
+    s = SC["feeder-cut"]; title(d, "Feeder cut: 32 alarms or one alert", a)
     k = int(32*ease(cl((t - .8)/4)))
     tree(d, a, t, "feeder" if t > .8 else None, alarms=k)
     d.rounded_rectangle((70, 540, 420, 640), 12, fill=mix(PANEL, a)); d.text((90, 552), f"{k}", font=f(FB, 50), fill=mix(RED, a)); d.text((190, 572), "classic alarms", font=f(FR, 20), fill=mix(MUTE, a))
@@ -133,19 +133,19 @@ def scene_results(t, d, a):
             yy = y + 40 + j*40; d.rectangle((300, yy, 300 + 800*v*k, yy + 28), fill=mix(c, a))
             d.text((90, yy + 2), nm, font=f(FR, 18), fill=mix(MUTE, a)); d.text((310 + 800*v*k, yy + 2), f"{v*k*100:.1f}%", font=f(FB, 18), fill=mix(INK, a))
     d.text((70, 520), f"Alarms per fault: {R['compare'][2]['sn']} vs {R['compare'][2]['base']}   ·   False alerts per quiet day: {R['summary']['false_alerts_per_day']:.2f}", font=f(FR, 22), fill=mix(INK, a*cl(t - 2)))
-    return "In simulation it finds nearly every fault and names the right segment far more often."
+    return "Clean simulation: 99.9% found. Our harsher field-like test: 94.3%."
 
 def scene_limits(t, d, a):
     title(d, "Limits and next step", a)
-    ls = ["All data so far is simulated: real numbers will be lower.", "Segment-level location, not metre-level.", "Small, slow drift is the weak spot (40% found in the hard test).",
-          "A screening layer, not a replacement for DAS.", "Next: test on the Fraunhofer HHI real-fault dataset, then a pilot port."]
+    ls = ["All data so far is simulated: real numbers will be lower.", "It finds the segment. The exact metre needs an OTDR.", "Small, slow drift is the weak spot (40% found in the hard test).",
+          "It is a first screen. DAS still hears things it cannot.", "Next: the Fraunhofer HHI real-fault dataset, then one pilot port."]
     for i, l in enumerate(ls):
         k = cl((t - i*.6)/.6); d.text((90, 170 + i*62), "•  " + l, font=f(FR if i < 4 else FB, 24), fill=mix(AMB if i == 4 else INK, a*k))
-    return "We state the limits openly. The next step is real data."
+    return "The next step is real PON data."
 
 def scene_end(t, d, a):
     d.text((70, 270), "SenseNet", font=f(FB, 80), fill=mix(INK, a))
-    d.text((74, 380), "Every home on the fiber is already a sensor.", font=f(FR, 30), fill=mix(MUTE, a))
+    d.text((74, 380), "Finding fiber faults from the light readings ONTs already send.", font=f(FR, 30), fill=mix(MUTE, a))
     return ""
 
 SCENES = [(scene_title, 5), (scene_problem, 8), (scene_idea, 10), (scene_telemetry, 10), (scene_storm, 10), (scene_pipeline, 8), (scene_results, 9), (scene_limits, 8), (scene_end, 4)]

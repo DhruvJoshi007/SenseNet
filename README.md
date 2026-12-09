@@ -1,94 +1,96 @@
-# SenseNet: fiber sensing from ONT telemetry
+# SenseNet
 
-**Problem.** PON operators find most fiber faults only after customers complain, and a feeder or
-splitter fault floods the NMS with dozens of per-ONT alarms. Distributed fiber sensing (DAS) could
-watch the plant, but an interrogator per port is too expensive and the splitter hides which branch
-a signal came from.
+SenseNet finds fiber faults in a PON using the received power that every ONT already reports. We built it for the Nokia Ideathon 2026, focus area 2.5 (fiber sensing). We are three 2nd-year CSE (AI & ML) students at Easwari Engineering College.
 
-**Idea.** Every ONT already reports its received optical power (OMCI, ITU-T G.988 / DDM, SFF-8472).
-A loss on a fiber segment lowers the power of every ONT *below* that segment and no other, so
-correlating ONTs over the PON tree turns the splitter from an obstacle into the localization key.
-No interrogator, no extra wavelength, no new CapEx.
+Live demo: https://dhruvjoshi007.github.io/SenseNet/
 
-## How it works (4 layers)
+## The problem
+
+In India, the Department of Telecom put fibre cuts at about 10 lakh a year, with roughly ₹3,000 crore spent on repairs ([DT Next, 5 Dec 2022](https://www.dtnext.in/amp/story/city/2022/12/05/call-before-u-dig-app-to-prevent-damages-to-infra)). Most faults get found when customers call.
+
+A GPON port feeds 16, 32 or 64 homes through passive splitters. When the feeder breaks, every one of those homes raises its own alarm. A small bend or some water in a closure is quieter. It costs a branch a little light, and the usual per-home alarm (around 3 dB below normal) never fires. DAS and OTDR can watch fiber, but they need extra hardware. Behind a splitter, an OTDR shot from the OLT also mixes every branch into one trace.
+
+## The idea
+
+A loss on one piece of fiber lowers the received power of every ONT below it and of no other ONT. If we know which homes hang off which splitter, the set of homes that changed points to the segment. The data already exists. ONTs report received power over OMCI (ITU-T G.988) in 0.002 dB steps, and the OLT measures each ONT's upstream power too.
+
+## How it works
 
 ```
-ONTs / OLT --Rx power--> [1 Collection] -> [2 Topology: OLT port > feeder > branch > drop]
-          -> [3 Analytics: baseline > residual > CUSUM/variance > tree localization > typing]
-          -> [4 Output: one alert per root cause, confidence, homes affected, JSON northbound]
+ONT Rx (OMCI) + OLT upstream Rx  ->  baseline per home  ->  change detection  ->  locate on the splitter tree  ->  guess the cause  ->  one alert
 ```
 
-1. **Baseline** per ONT: rolling mean of non-flagged samples, frozen during events, with the slow
-   common trend carried along so a long event is compared with "normal now".
-2. **Common-mode removal:** temperature drift is shared by all ONTs; it is estimated from ONTs that
-   are currently normal and smoothed, so a feeder event (also common to all) is not erased.
-3. **Detection:** robust z-score, two-sided CUSUM (steps, drift), short-window variance (vibration), LOS.
-4. **Localization rule:** f(n) = share of a segment's ONTs that are anomalous. f(feeder) >= 0.8 → feeder;
-   else each branch with f >= 0.8 → branch; else each lone ONT → its drop. Child alerts fold into the parent.
-5. **Typing:** LOS → cut; fluctuation without mean shift → vibration; recovers within 60 min →
-   transient (construction); builds up over > 60 min → slow drift (water ingress); else step (bend).
+1. **Baseline.** Each home's normal level is the rolling mean of its recent readings that were not flagged. It freezes during an event so the fault isn't learned as normal. Temperature moves every fiber in a cable together, so we take that trend from a neighbouring port.
+2. **Detection.** Readings become z-scores. A two-sided CUSUM catches steps and slow drift, and a short-window variance test catches shaking. Loss of signal is flagged directly. If the quiet warm-up readings wobble slowly (we saw this in real data), a "wobble guard" learns their range and only alarms outside it.
+3. **Location.** For each segment we work out what share of its ONTs look wrong. At 80% or more on the feeder, we blame the feeder. Otherwise we blame any branch at 80% or more, and otherwise single drops. Alerts for child segments fold into the parent.
+4. **Cause.** The shape of the change gives a first guess: loss of signal is a cut, a dip that recovers is construction, slow loss over hours is water or aging. A calibrated gradient-boosting model (`ml.py`) refines this. A dying gasp or a climbing laser bias points at the ONT, not the fiber.
+
+## Results
+
+Everything below about PON faults comes from our simulator. We say so next to each number.
+
+**Field-like test (simulated, `field.py`).** We ran 1,500 faults with 5-minute polling, 0.15 dB noise and faults from 0.3 to 4 dB. Customers switched ONTs off, 3% of readings went missing, and two homes were swapped between branches in the inventory.
+
+| Simulated, field-like | SenseNet | 3 dB per-home alarm |
+|---|---|---|
+| Faults found | 94.3% (95% CI 93.1 to 95.5) | 55.9% |
+| Exact segment named | 86.1% | n/a |
+| Alerts per fault | 1.56 | 6.0 |
+| Median time to detect | 14 min | n/a |
+| False alerts per port per day | 0.71 (0.66 are homes that went dark without a dying gasp) | n/a |
+
+![Faults found by type](results_field/field_by_type.png)
+
+Vibration is the weak spot at 83%. Five minutes between readings is slow for shaking.
+
+**Clean lab test (simulated, `evaluate.py`).** With 1-minute polling and 0.08 dB noise, SenseNet found 99.9% of faults and named the exact segment 98.8% of the time. We treat these as best-case numbers.
+
+**Real data (`real_check.py`, `sim_twin.py`).** We ran the detector on public telemetry from the ARNO optical testbed in Pisa ([dataset](https://github.com/Network-And-Services/optical-failure-dataset)). It is a long-haul link, not a PON, so location was not tested.
+- It found all 131 labelled hard failures and all 46 soft ones.
+- On the soft-failure trace it first raised 9.5 false alarms an hour. The real signal had a slow ±0.9 dB wobble that our simulator never produced.
+- When we added that wobble to a simulated copy of the experiment, the copy showed the same problem (14.2 an hour).
+- The wobble guard brings the real trace to 0. We designed it after seeing that trace, so that 0 is not an independent result.
+- Real reading noise on the stable amplifiers was 0.05 to 0.09 dB.
+
+All result tables live in `data_export/sensenet_results.xlsx` (built by `export_excel.py`).
+
+## What we have not shown
+
+- No real PON telemetry yet. The Fraunhofer HHI OLT-OTDR dataset has real GPON faults and is available on request. It is our next test.
+- A home that goes dark without a dying gasp looks the same as a cut drop fiber.
+- SenseNet names a segment. Finding the exact metre needs an OTDR, and we have only designed that hand-off.
+- Fault type is right about 70% of the time in the field-like test. Location is the part to trust.
+- Related patents: US 11589141 and US 9042723. We combine known ideas and do not claim to be first.
 
 ## Run it
 
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python demo.py --kind step_dip --segment branch_1 --magnitude 2    # one event, prints report, saves demo.png
-python demo.py --kind cut --segment feeder --json                  # + northbound JSON alert
-python -m pytest -q                                                # 13 unit tests, ~2 s
-streamlit run app.py                                               # live dashboard with event injection
-python evaluate.py --quick        # the 4 tests, 10 trials per cell (full: python evaluate.py, ~10 min)
-python evaluate.py --hard         # harder setting: 0.15 dB noise, 0.3-1 dB events
-python ablation.py                # which component matters
-python run_all.py                 # tests + quick eval + ablation + demo export + summary.md
+python -m pytest -q                                   # 13 unit tests, about 2 s
+python demo.py --kind step_dip --segment branch_1 --magnitude 2   # one fault, prints the alert, saves demo.png
+streamlit run app.py                                  # dashboard where you can inject faults
+python evaluate.py --quick                            # lab test, 10 runs per cell (drop --quick for the full run, about 10 min)
+python field.py                                       # field-like test
+python real_check.py && python sim_twin.py            # real ARNO data and its simulated copies (downloads the CSVs)
+python export_excel.py && python plots.py             # workbook and figures
+python -m http.server -d web                          # the web demo
 ```
-
-`web/index.html` is a self-contained browser replay of 7 scenarios (generated by `export_demo.py` and
-`export_results.py` from the real pipeline). Serve it with `python -m http.server -d web`.
 
 ## Files
 
-| File | Role |
+| File | What it does |
 |---|---|
-| `config.py` | every tunable number, plus ablation switches |
-| `topology.py` | PON tree (networkx) and segment helpers |
-| `sim.py` | synthetic Rx power with noise, quantization, temperature drift, 5 event kinds |
-| `detect.py` | causal baseline, common-mode removal, z-score, CUSUM, variance, LOS |
-| `localize.py` | topology-aware localization, escalation, confidence |
-| `classify.py` | event typing from the segment's power signature |
-| `alerts.py` | northbound JSON alert (severity, action, alarms suppressed) |
-| `baseline.py` | today's practice: per-ONT 3 dB threshold alarm with hysteresis |
-| `pipeline.py` | simulate → detect → localize → classify in one call |
-| `evaluate.py`, `plots.py` | Tests 1-4, figures in `results/` |
-| `ablation.py` | component ablation, `results/ablation.csv/png` |
-| `demo.py`, `app.py` | CLI demo and Streamlit dashboard |
-| `export_demo.py`, `export_results.py`, `web/` | browser replay demo |
-| `limitations.md` | weakest conditions and honest limits, with numbers |
+| `config.py` | every setting in one place |
+| `topology.py`, `sim.py` | the PON tree and the simulated readings |
+| `detect.py`, `localize.py`, `classify.py` | detection, location on the tree, cause |
+| `ml.py`, `ml_compare.py`, `drift_model.py` | trained cause classifier and slow-drift detector |
+| `alerts.py`, `baseline.py` | JSON alert output, and today's 3 dB per-home alarm for comparison |
+| `evaluate.py`, `field.py`, `ablation.py` | lab test, field-like test, and switching parts off one at a time |
+| `real_check.py`, `sim_twin.py` | real ARNO data and its simulated copies |
+| `export_excel.py`, `plots.py` | results workbook and figures (each figure has its source printed under it) |
+| `db.py`, `export_demo.py`, `export_results.py`, `web/` | SQLite database and the web demo |
 
-## Results (synthetic, 100 seeded trials per event kind × level = 1 500 faults)
+## AI use
 
-| Metric | SenseNet | Per-ONT 3 dB threshold |
-|---|---|---|
-| Faults detected | 99.9% | 52.0% |
-| Exact segment named | 98.8% | 17.4% |
-| Alarms raised per fault | 1.19 | 7.9 (18.1 per feeder fault) |
-| False alerts per day, no fault | 0.03 | 0.00 |
-| Median time to detect (60 s polling) | 2.8 min | n/a |
-
-Harder setting (0.15 dB noise, 0.3-1 dB events): 87.8% detected, 92.3% of those on the exact
-segment, 74.6% typed correctly. Slow drift is the weak spot (40% found). Ablation: without topology
-logic exact-segment accuracy falls from 98% to 33% and alerts per fault rise to 13.7; without
-common-mode removal false alerts rise from 0.03 to 0.93 per day; replacing CUSUM by a z-score drops
-slow-drift detection from 99.7% to 65%. Figures: `results/*.png`. See `limitations.md`.
-
-## What is synthetic, what is real
-
-Everything is simulated: topology (1 OLT port, 4 × 8 ONTs), Rx power, noise and events. Noise,
-quantization and power levels are assumptions from typical DDM specs. No real network data was
-used. A pilot on real OLT/ONT telemetry is the next step.
-
-## Prior art to cite and differentiate from
-
-Power-based PON fault localization is not new (e.g. US 11589141, US 9042723; verify before citing).
-SenseNet's claim is the combination: interrogator-free, topology-aware screening of the whole plant
-on sub-threshold residuals, with event typing and one root-cause alert.
+We used Claude (Anthropic) a lot. It wrote most of the code, drew the images in the deck, and helped write this text. We chose the problem, decided what to test and checked the results. When our first numbers looked too good, we asked for a harsher test.

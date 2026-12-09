@@ -1,5 +1,7 @@
 # SenseNet: limitations (for slide 5)
 
+> Written on 6 Dec for the clean lab test. The current numbers (field-like test, real ARNO data) are in README.md and on the Performance page of the site.
+
 All numbers come from `results/` and `results_hard/` (100 seeded trials per cell, synthetic data).
 
 ## Where it performs worst

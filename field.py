@@ -363,7 +363,7 @@ def site_summary(path=f"{OUT}/field_report.json"):
                      ["Vibration found", p(v1["per_kind_detected"]["vibration"]), p(v2["per_kind_detected"]["vibration"]), ""],
                      row("False alerts per port-day", "false_alerts_per_day", lambda x: f"{x:.2f}") + [""],
                      row("  of which: one home dark, no dying gasp", "false_alerts_per_day_home_dark", lambda x: f"{x:.2f}") + [""],
-                     row("ONT laser aging named as ONT, not fiber", "laser_aging_named_correctly") + [""],
+                     row("ONT laser aging named as an ONT fault", "laser_aging_named_correctly") + [""],
                      row("Customer power-off named as such", "power_off_named_correctly") + [""]]}
 
 
