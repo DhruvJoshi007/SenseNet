@@ -94,3 +94,8 @@ python -m http.server -d web                          # the web demo
 ## AI use
 
 We came up with the idea and wrote the plan and roadmap. Claude (Anthropic) built the prototype from that plan. It wrote most of the code, drew the images in the deck, and helped with the wording. We decided what to test and checked every result. When our first numbers looked too good, we asked for a harsher test.
+
+
+## Contributors
+- **DhruvJoshi007**
+- **goksking**
